@@ -25,7 +25,7 @@ struct HomeLink {
 };
 
 const HomeLink LINKS[] = {
-    { Icons::DISCORD, "Discord: ", "https://discord.gg/PWu3ZWa", "https://discord.gg/PWu3ZWa" },
+    { Icons::DISCORD, "", "https://discord.gg/PWu3ZWa", "https://discord.gg/PWu3ZWa" },
     { Icons::WEBSITE, "", "RocketLeagueMapmaking.com", "https://rocketleaguemapmaking.com" },
     { Icons::GITHUB, "", "https://github.com/RocketLeagueMapmaking", "https://github.com/RocketLeagueMapmaking" },
 };
