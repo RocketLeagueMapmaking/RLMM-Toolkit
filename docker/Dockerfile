@@ -42,13 +42,17 @@ ENV APP_VERSION=0.0.0-dev
 
 # Builds in a copy inside the container, because writing MSVC's .pdb files can fail on mounted
 # folders. This also keeps the host's x64 folder untouched. Robocopy's codes below 8 are successes.
+#
+# The dist folder is also made in here, and then mirrored to the host. Deleting the one on the host
+# and making it again fails with "Access is denied" if a program there still has the folder open.
 WORKDIR C:\build
 CMD robocopy C:\src C:\build /MIR /XD .git .vs x64 dist /XF *.user /NFL /NDL /NJH /NJS `
   & (if errorlevel 8 exit 1) `
   & msbuild RLMMToolkit.slnx /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64 /p:AppVersion=%APP_VERSION% /p:QtInstall=%QT_ROOT_DIR% `
- && (if exist C:\src\dist rmdir /s /q C:\src\dist) `
- && mkdir C:\src\dist `
- && copy /y x64\Release\RLMMToolkit.exe C:\src\dist\ `
- && copy /y x64\Release\RLMMUpdater.exe C:\src\dist\ `
- && copy /y external\qlementine-icons\LICENSE C:\src\dist\LICENSE-qlementine-icons.txt `
- && windeployqt C:\src\dist\RLMMToolkit.exe --release --no-translations
+ && (if exist dist rmdir /s /q dist) `
+ && mkdir dist `
+ && copy /y x64\Release\RLMMToolkit.exe dist\ `
+ && copy /y x64\Release\RLMMUpdater.exe dist\ `
+ && copy /y external\qlementine-icons\LICENSE dist\LICENSE-qlementine-icons.txt `
+ && windeployqt dist\RLMMToolkit.exe --release --no-translations `
+ && (robocopy dist C:\src\dist /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP & if errorlevel 8 (exit 1) else exit 0)
