@@ -9,6 +9,7 @@
 #include "consts.hpp"
 #include "icons.hpp"
 #include "OutputLog.hpp"
+#include "RLMMLogLine.hpp"
 #include "RLMMMainWindow.hpp"
 #include "RLMMStyle.hpp"
 #include "version.hpp"
@@ -25,6 +26,7 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, const Outp
     setCentralWidget(&mTabs);
     createMenus();
 
+    statusBar()->addWidget(new RLMMLogLine(mLog, this), 1);
     mStatusLabel = new QLabel(this);
     statusBar()->addPermanentWidget(mStatusLabel);
 

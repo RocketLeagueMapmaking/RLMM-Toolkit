@@ -119,6 +119,7 @@
     <ClCompile Include="src\RLMMStyle.cpp" />
     <ClCompile Include="src\icons.cpp" />
     <ClCompile Include="src\OutputLog.cpp" />
+    <ClCompile Include="src\RLMMLogLine.cpp" />
     <ClCompile Include="src\RLMMLogWindow.cpp" />
     <ClCompile Include="src\RLMMWidgets.cpp" />
     <ClCompile Include="src\RLMMMainWindow.cpp" />
@@ -148,6 +149,7 @@
     <ClInclude Include="include\settings.hpp" />
     <ClInclude Include="include\icons.hpp" />
     <QtMoc Include="include\OutputLog.hpp" />
+    <ClInclude Include="include\RLMMLogLine.hpp" />
     <ClInclude Include="include\RLMMLogWindow.hpp" />
     <ClInclude Include="include\utils.hpp" />
     <QtMoc Include="include\RLMMWidgets.hpp" />

@@ -44,6 +44,9 @@
     <ClCompile Include="src\OutputLog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\RLMMLogLine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\RLMMLogWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -133,6 +136,9 @@
     <QtMoc Include="include\OutputLog.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <ClInclude Include="include\RLMMLogLine.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="include\RLMMLogWindow.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

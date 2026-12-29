@@ -57,7 +57,10 @@ void OutputLog::handleMessage(QtMsgType type, const QMessageLogContext& context,
         const QMutexLocker locker(&mutex);
         if (currentLog && currentLog->mFile.isOpen()) {
             currentLog->mFile.write((qFormatLogMessage(type, context, message) + '\n').toUtf8());
-            emit currentLog->written();
+
+            const QString category = context.category;
+            const bool hasCategory = !category.isEmpty() && category != "default";
+            emit currentLog->written(((hasCategory ? category + ": " : QString()) + message).simplified());
         }
     }
     if (previousHandler) {

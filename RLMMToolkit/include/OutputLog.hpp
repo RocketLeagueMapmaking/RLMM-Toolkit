@@ -23,8 +23,8 @@ public:
     QString path() const { return mFile.fileName(); }
 
 signals:
-    // Comes from the thread that logged something
-    void written();
+    // Comes from the thread that logged something. The entry is on one line, and without the time.
+    void written(const QString& entry);
 
 private:
     static void handleMessage(QtMsgType type, const QMessageLogContext& context, const QString& message);
