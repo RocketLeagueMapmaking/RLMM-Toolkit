@@ -9,8 +9,10 @@
 #include <QString>
 #include <QUrl>
 
+#include <functional>
+
 struct Plugin {
-    QString repo;       // "owner/name" on GitHub
+    QString repo;       // "owner/name" on GitHub, or the path of a local DLL or zip file
     QString version;    // Empty if not installed
     QString folder;     // Where that version is, relative to the plugins folder
 
@@ -20,6 +22,9 @@ struct Plugin {
 // Downloads plugins from the latest release of their GitHub repos, and keeps track of what is
 // installed. Loading them is up to PluginManager.
 //
+// A DLL or zip file on this computer works the same way, for plugins in development. Its version
+// is the time at which it was built. Only a copy is loaded, so that it can be built again meanwhile.
+//
 // Windows locks the DLLs of loaded plugins, so every version gets a folder of its own. Folders
 // that are no longer in use are deleted at the next start, before anything is loaded.
 class PluginInstaller : public QObject {
@@ -27,8 +32,10 @@ class PluginInstaller : public QObject {
 public:
     PluginInstaller(QNetworkAccessManager& networkManager, const QString& directory, QObject* parent = nullptr);
 
-    // "owner/name" from that or from a GitHub URL, empty if it is neither
+    // "owner/name" from that or from a GitHub URL, or the path of a DLL or zip file. Empty if
+    // it is none of them
     static QString parseRepo(const QString& text);
+    static bool isLocal(const QString& repo);
     static bool isDefault(const QString& repo);
 
     const QList<Plugin>& plugins() const { return mPlugins; }
@@ -60,10 +67,16 @@ private:
 
     int indexOf(const QString& repo) const;
     void explainNotFound(const QString& repo);
+    void checkLocal(const QString& repo);
+    void installLocal(const QString& repo);
     bool load();
     bool save() const;
     void deleteUnusedFolders();
-    QString unpack(const QString& repo, const Release& release, const QByteArray& zip);
+
+    // Writes a version to a new folder, and makes it the installed one. The name gets a number if
+    // there is such a folder already. Returns what went wrong, or an empty string.
+    QString store(const QString& repo, const QString& version, const QString& folderName,
+        const std::function<QString(const QDir&)>& write);
 
     QNetworkAccessManager& mNam;
     QDir mDir;

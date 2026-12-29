@@ -1,5 +1,6 @@
 #include "RLMMPluginManagerTab.hpp"
 
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -39,7 +40,7 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     mTable.setFocusPolicy(Qt::NoFocus);
 
     mCheckButton.setDefault(true);
-    mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name");
+    mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name or the path of a DLL or zip file");
 
     auto* bottom = new QHBoxLayout();
     bottom->addWidget(&mRepoEdit);
@@ -116,7 +117,15 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     const int index = int(mRows.size());
     mTable.insertRow(index);
 
-    auto* link = new QLabel(QString("<a href=\"https://github.com/%1\">%1</a>").arg(repo));
+    QString text = repo;
+    QString url = "https://github.com/" + repo;
+    if (PluginInstaller::isLocal(repo)) {
+        const QFileInfo file(repo);
+        text = file.fileName();
+        url = QUrl::fromLocalFile(file.path()).toString(QUrl::FullyEncoded);
+    }
+    auto* link = new QLabel(QString("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped()));
+    link->setToolTip(QDir::toNativeSeparators(repo));
     link->setOpenExternalLinks(true);
     link->setContentsMargins(6, 0, 6, 0);
     mTable.setCellWidget(index, PluginColumn, link);
@@ -165,8 +174,15 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message) {
     mTable.item(index, StatusColumn)->setText(status);
     mTable.item(index, StatusColumn)->setToolTip(status);
 
-    row.install->setText(plugin.isInstalled() ? "Update" : "Install");
-    row.install->setEnabled(!row.busy && !latest.isEmpty() && (!plugin.isInstalled() || updateAvailable));
+    if (PluginInstaller::isLocal(row.repo)) {
+        // Always enabled, so that there is no need to check for updates after every build
+        row.install->setText(plugin.isInstalled() ? "Reload" : "Install");
+        row.install->setEnabled(!row.busy);
+    }
+    else {
+        row.install->setText(plugin.isInstalled() ? "Update" : "Install");
+        row.install->setEnabled(!row.busy && !latest.isEmpty() && (!plugin.isInstalled() || updateAvailable));
+    }
 
     const bool removable = !plugin.isInstalled() && !PluginInstaller::isDefault(row.repo);
     row.uninstall->setText(removable ? "Remove" : "Uninstall");
@@ -193,13 +209,19 @@ void RLMMPluginManagerTab::check(int index) {
 void RLMMPluginManagerTab::onAddClicked() {
     const QString repo = PluginInstaller::parseRepo(mRepoEdit.text());
     if (repo.isEmpty()) {
-        QMessageBox::warning(this, "Add plugin", "Enter the address of a GitHub repository, such as https://github.com/owner/name");
+        QMessageBox::warning(this, "Add plugin",
+            "Enter the address of a GitHub repository, such as https://github.com/owner/name, or the full path of a DLL or zip file.");
+        return;
+    }
+    const bool local = PluginInstaller::isLocal(repo);
+    if (local && !QFileInfo(repo).isFile()) {
+        QMessageBox::warning(this, "Add plugin", "There is no file at " + QDir::toNativeSeparators(repo));
         return;
     }
 
     if (indexOf(repo) < 0) {
         const auto answer = QMessageBox::question(this, "Add plugin",
-            QString("Plugins can do anything on your computer that you can. Do you trust the author of %1?").arg(repo));
+            QString("Plugins can do anything on your computer that you can. Do you trust the author of %1?").arg(local ? QFileInfo(repo).fileName() : repo));
         if (answer != QMessageBox::Yes) {
             return;
         }
@@ -210,13 +232,18 @@ void RLMMPluginManagerTab::onAddClicked() {
     }
 
     mRepoEdit.clear();
-    check(indexOf(repo));
+    if (local) {
+        onInstallClicked(repo);
+    }
+    else {
+        check(indexOf(repo));
+    }
 }
 
 void RLMMPluginManagerTab::onInstallClicked(const QString& repo) {
     const int index = indexOf(repo);
     mRows[index].busy = true;
-    updateRow(index, "Downloading...");
+    updateRow(index, PluginInstaller::isLocal(repo) ? "Copying..." : "Downloading...");
     mInstaller.install(repo);
 }
 
@@ -224,6 +251,10 @@ void RLMMPluginManagerTab::onInstalled(const QString& repo) {
     const int index = indexOf(repo);
     Row& row = mRows[index];
     row.busy = false;
+    if (PluginInstaller::isLocal(repo) && !row.loadedFrom.isEmpty()) {
+        mPluginManager.unloadPlugins(row.loadedFrom);
+        row.loadedFrom.clear();
+    }
     if (row.loadedFrom.isEmpty()) {
         loadPlugin(row);
     }

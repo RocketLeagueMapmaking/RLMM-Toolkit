@@ -1,7 +1,9 @@
 #include "PluginInstaller.hpp"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -32,7 +34,7 @@ QNetworkRequest makeRequest(const QUrl& url) {
 QString extractZip(const QByteArray& data, const QDir& destination) {
     mz_zip_archive zip{};
     if (!mz_zip_reader_init_mem(&zip, data.constData(), data.size(), 0)) {
-        return "The download is not a zip file";
+        return "This is not a valid zip file";
     }
 
     QString error;
@@ -94,18 +96,34 @@ PluginInstaller::PluginInstaller(QNetworkAccessManager& networkManager, const QS
 
 // ---------- repos ----------
 
-QString PluginInstaller::parseRepo(const QString& text) {
+QString PluginInstaller::parseRepo(const QString& input) {
+    QString text = input.trimmed();
+
+    // Explorer's "Copy as path" adds quotes, and a file that is dropped on a text field is a URL
+    if (text.size() > 1 && text.startsWith('"') && text.endsWith('"')) {
+        text = text.mid(1, text.size() - 2);
+    }
+    const QString path = QDir::fromNativeSeparators(text.startsWith("file:") ? QUrl(text).toLocalFile() : text);
+    if (isLocal(path)) {
+        const bool supported = path.endsWith(".dll", Qt::CaseInsensitive) || path.endsWith(".zip", Qt::CaseInsensitive);
+        return supported ? QDir::cleanPath(path) : QString();
+    }
+
     static const QRegularExpression pattern(
         "^(?:(?:https?://)?(?:www\\.)?github\\.com/)?"
         "([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\\.git)?(?:[/?#].*)?$",
         QRegularExpression::CaseInsensitiveOption);
 
-    const QRegularExpressionMatch match = pattern.match(text.trimmed());
+    const QRegularExpressionMatch match = pattern.match(text);
     const QString name = match.captured(2);
     if (!match.hasMatch() || name == "." || name == "..") {
         return {};
     }
     return match.captured(1) + '/' + name;
+}
+
+bool PluginInstaller::isLocal(const QString& repo) {
+    return QDir::isAbsolutePath(repo);
 }
 
 bool PluginInstaller::isDefault(const QString& repo) {
@@ -146,6 +164,11 @@ bool PluginInstaller::remove(const QString& repo) {
 // ---------- checking for updates ----------
 
 void PluginInstaller::check(const QString& repo) {
+    if (isLocal(repo)) {
+        checkLocal(repo);
+        return;
+    }
+
     QNetworkRequest request = makeRequest(QUrl("https://api.github.com/repos/" + repo + "/releases/latest"));
     request.setRawHeader("Accept", "application/vnd.github+json");
 
@@ -214,18 +237,44 @@ void PluginInstaller::explainNotFound(const QString& repo) {
         });
 }
 
+void PluginInstaller::checkLocal(const QString& repo) {
+    const QFileInfo file(repo);
+    if (!file.isFile()) {
+        mReleases.remove(repo);
+        emit failed(repo, "There is no file at " + QDir::toNativeSeparators(repo));
+        return;
+    }
+
+    Release release;
+    release.version = file.lastModified().toString("yyyy-MM-dd HH:mm:ss");
+    mReleases.insert(repo, release);
+    emit checked(repo);
+}
+
 QString PluginInstaller::latestVersion(const QString& repo) const {
     return mReleases.value(repo).version;
 }
 
 bool PluginInstaller::isUpdateAvailable(const QString& repo) const {
-    return plugin(repo).isInstalled()
-        && QVersionNumber::fromString(latestVersion(repo)) > QVersionNumber::fromString(plugin(repo).version);
+    const QString installed = plugin(repo).version;
+    const QString latest = latestVersion(repo);
+    if (installed.isEmpty() || latest.isEmpty()) {
+        return false;
+    }
+    if (isLocal(repo)) {
+        return installed != latest;
+    }
+    return QVersionNumber::fromString(latest) > QVersionNumber::fromString(installed);
 }
 
 // ---------- installing ----------
 
 void PluginInstaller::install(const QString& repo) {
+    if (isLocal(repo)) {
+        installLocal(repo);
+        return;
+    }
+
     const Release release = mReleases.value(repo);
 
     QNetworkReply* reply = mNam.get(makeRequest(release.url));
@@ -248,7 +297,11 @@ void PluginInstaller::install(const QString& repo) {
             return;
         }
 
-        const QString error = unpack(repo, release, zip);
+        // The tag can have characters that a folder cannot, the parsed version number does not
+        const QString name = QString(repo).replace('/', '.') + '-' + QVersionNumber::fromString(release.version).toString();
+        const QString error = store(repo, release.version, name, [&zip](const QDir& folder) {
+            return extractZip(zip, folder);
+            });
         if (error.isEmpty()) {
             emit installed(repo);
         }
@@ -258,23 +311,44 @@ void PluginInstaller::install(const QString& repo) {
         });
 }
 
-QString PluginInstaller::unpack(const QString& repo, const Release& release, const QByteArray& zip) {
-    // The tag can have characters that a folder cannot, the parsed version number does not
-    const QString base = QString(repo).replace('/', '.') + '-' + QVersionNumber::fromString(release.version).toString();
-    QString folder = base;
+void PluginInstaller::installLocal(const QString& repo) {
+    checkLocal(repo);    // It may have been built again since the last check
+    if (!mReleases.contains(repo)) {
+        return;
+    }
+
+    const QFileInfo info(repo);
+    const QString error = store(repo, latestVersion(repo), info.completeBaseName() + "-local", [&info](const QDir& folder) {
+        QFile file(info.filePath());
+        if (info.suffix().compare("zip", Qt::CaseInsensitive) == 0) {
+            return file.open(QIODevice::ReadOnly) ? extractZip(file.readAll(), folder) : "Could not read the file: " + file.errorString();
+        }
+        return file.copy(folder.filePath(info.fileName())) ? QString() : "Could not copy the file: " + file.errorString();
+        });
+    if (error.isEmpty()) {
+        emit installed(repo);
+    }
+    else {
+        emit failed(repo, error);
+    }
+}
+
+QString PluginInstaller::store(const QString& repo, const QString& version, const QString& folderName,
+    const std::function<QString(const QDir&)>& write) {
+    QString folder = folderName;
     for (int i = 2; mDir.exists(folder); ++i) {
-        folder = base + '-' + QString::number(i);
+        folder = folderName + '-' + QString::number(i);
     }
 
     if (!mDir.mkpath(folder)) {
         return "Could not create " + QDir::toNativeSeparators(mDir.filePath(folder));
     }
 
-    QString error = extractZip(zip, QDir(mDir.filePath(folder)));
+    QString error = write(QDir(mDir.filePath(folder)));
     if (error.isEmpty()) {
         Plugin& plugin = mPlugins[indexOf(repo)];
         const Plugin previous = plugin;
-        plugin.version = release.version;
+        plugin.version = version;
         plugin.folder = folder;
         if (save()) {
             return {};
