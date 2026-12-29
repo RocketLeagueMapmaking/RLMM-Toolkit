@@ -229,7 +229,7 @@ void PluginInstaller::explainNotFound(const QString& repo) {
             emit failed(repo, "This repository does not exist, or it is private");
         }
         else if (reply->error() == QNetworkReply::NoError) {
-            emit failed(repo, "This repository has no release yet. Drafts and pre-releases do not count");
+            emit failed(repo, "This repository has no release yet");
         }
         else {
             emit failed(repo, "No release was found");
