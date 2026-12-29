@@ -15,6 +15,7 @@
 #include <QVersionNumber>
 
 #include "miniz.h"
+#include "OutputLog.hpp"
 
 namespace {
 
@@ -85,6 +86,9 @@ PluginInstaller::PluginInstaller(QNetworkAccessManager& networkManager, const QS
 {
     if (load()) {
         deleteUnusedFolders();
+    }
+    else {
+        qCWarning(toolkitLog).noquote() << "Could not read the list of installed plugins," << QDir::toNativeSeparators(mDir.filePath(STATE_FILE));
     }
 
     for (const QString& repo : DEFAULT_REPOS) {

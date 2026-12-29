@@ -14,6 +14,7 @@ namespace Icons {
 inline constexpr Icons16 HOME = Icons16::Navigation_Home;
 inline constexpr Icons16 PLUGINS = Icons16::Misc_PuzzlePiece;
 
+inline constexpr Icons16 LOG = Icons16::File_FileText;
 inline constexpr Icons16 EXIT = Icons16::Action_LogOut;
 inline constexpr Icons16 GITHUB = Icons16::Brand_GithubFill;
 inline constexpr Icons16 README = Icons16::Misc_BookOpen;

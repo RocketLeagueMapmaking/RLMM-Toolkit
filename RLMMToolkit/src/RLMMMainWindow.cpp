@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDir>
 #include <QLabel>
 #include <QMenuBar>
 #include <QStatusBar>
@@ -7,12 +8,14 @@
 
 #include "consts.hpp"
 #include "icons.hpp"
+#include "OutputLog.hpp"
 #include "RLMMMainWindow.hpp"
 #include "RLMMStyle.hpp"
 #include "version.hpp"
 
-RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, QWidget* parent) :
+RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, const OutputLog& log, QWidget* parent) :
     QMainWindow(parent),
+    mLog(log),
     mTabs(this),
     mPluginManager(mTabs, this),
     mHomeTab(this),
@@ -27,9 +30,14 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, QWidget* p
 
     mTabs.addTab(&mHomeTab, themeIcon(Icons::HOME), mHomeTab.name());
     mTabs.addTab(&mPluginManagerTab, themeIcon(Icons::PLUGINS), mPluginManagerTab.name());
-    mPluginManager.loadPlugins(
-        QCoreApplication::applicationDirPath() + "/plugins"
-    );
+
+    const QString directory = QCoreApplication::applicationDirPath() + "/plugins";
+    if (QDir(directory).exists()) {
+        const QString error = mPluginManager.loadPlugins(directory);
+        if (!error.isEmpty()) {
+            qCWarning(toolkitLog).noquote() << "No plugin was loaded from the plugins folder next to the toolkit:" << error;
+        }
+    }
     mPluginManagerTab.loadInstalledPlugins();
 
     connect(&mTabs, &QTabWidget::currentChanged, this, &RLMMMainWindow::onTabChanged);
@@ -43,6 +51,8 @@ RLMMMainWindow::~RLMMMainWindow() {
 
 void RLMMMainWindow::createMenus() {
     QMenu* file = menuBar()->addMenu("&File");
+    connect(file->addAction(themeIcon(Icons::LOG), "View &Log"), &QAction::triggered, this, &RLMMMainWindow::onViewLogTriggered);
+    file->addSeparator();
     connect(file->addAction(themeIcon(Icons::EXIT), "E&xit"), &QAction::triggered, this, &QWidget::close);
 
     QMenu* preferences = menuBar()->addMenu("&Preferences");
@@ -59,6 +69,16 @@ void RLMMMainWindow::createMenus() {
     connect(mReadmeAction, &QAction::triggered, this, [this]() {
         QDesktopServices::openUrl(mPluginManager.plugin(mTabs.currentWidget()).readme);
         });
+}
+
+void RLMMMainWindow::onViewLogTriggered() {
+    if (!mLogWindow) {
+        mLogWindow = new RLMMLogWindow(mLog, this);
+    }
+    mLogWindow->setWindowState(mLogWindow->windowState() & ~Qt::WindowMinimized);
+    mLogWindow->show();
+    mLogWindow->raise();
+    mLogWindow->activateWindow();
 }
 
 void RLMMMainWindow::onTabChanged() {

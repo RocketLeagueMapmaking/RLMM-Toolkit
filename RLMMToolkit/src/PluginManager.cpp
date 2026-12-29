@@ -1,4 +1,5 @@
 #include "PluginManager.hpp"
+#include "OutputLog.hpp"
 #include "RLMMInterface.hpp"
 
 #include <QDir>
@@ -39,9 +40,10 @@ void PluginManager::unloadPlugins(const QString& directory) {
     const QString path = QDir(directory).canonicalPath();
     for (int i = int(mPlugins.size()) - 1; i >= 0; --i) {
         if (QFileInfo(mPlugins[i].loader->fileName()).canonicalPath() == path) {
-            QPluginLoader* loader = mPlugins.takeAt(i).loader;
-            loader->unload();
-            delete loader;
+            const LoadedPlugin plugin = mPlugins.takeAt(i);
+            plugin.loader->unload();
+            delete plugin.loader;
+            qCInfo(toolkitLog).noquote() << "Unloaded" << plugin.info.name;
         }
     }
 }
@@ -67,5 +69,6 @@ QString PluginManager::loadPlugin(const QString& path, const QString& version, c
 
     mPlugins.append(LoadedPlugin{ loader, &instance->widget(), PluginInfo{ instance->name(), version, readme } });
     mTabs.addTab(&instance->widget(), instance->name());
+    qCInfo(toolkitLog).noquote() << "Loaded" << instance->name() << "from" << QDir::toNativeSeparators(path);
     return {};
 }

@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
+#include "OutputLog.hpp"
 #include "PluginManager.hpp"
 
 namespace {
@@ -61,10 +62,14 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     connect(&mInstaller, &PluginInstaller::checked, this, [this](const QString& repo) {
         mRows[indexOf(repo)].busy = false;
         updateRow(indexOf(repo));
+        if (mInstaller.isUpdateAvailable(repo)) {
+            qCInfo(toolkitLog).noquote() << repo + ": Version" << mInstaller.latestVersion(repo) << "is available";
+        }
         });
     connect(&mInstaller, &PluginInstaller::failed, this, [this](const QString& repo, const QString& reason) {
         mRows[indexOf(repo)].busy = false;
         updateRow(indexOf(repo), reason, Icons::STATUS_PROBLEM);
+        qCWarning(toolkitLog).noquote() << repo + ":" << reason;
         });
     connect(&mInstaller, &PluginInstaller::progress, this, [this](const QString& repo, int percent) {
         updateRow(indexOf(repo), QString("Downloading... %1%").arg(percent), Icons::STATUS_BUSY);
@@ -95,6 +100,9 @@ void RLMMPluginManagerTab::loadPlugin(Row& row) {
     row.loadedFrom = error.isEmpty() ? path : QString();
     row.note = error.isEmpty() ? QString() : "Could not be loaded: " + error;
     row.noteIcon = Icons::STATUS_PROBLEM;
+    if (!error.isEmpty()) {
+        qCWarning(toolkitLog).noquote() << row.repo + ":" << row.note;
+    }
 }
 
 // GitHub limits the number of requests, so wait until someone looks.
@@ -279,6 +287,7 @@ void RLMMPluginManagerTab::onAddClicked() {
             return;
         }
         if (!mInstaller.add(repo)) {
+            qCWarning(toolkitLog).noquote() << repo + ": The list of plugins could not be saved";
             QMessageBox::warning(this, "Add plugin", "The list of plugins could not be saved, so this one will be gone after a restart.");
         }
         addRow(repo);
@@ -301,6 +310,8 @@ void RLMMPluginManagerTab::onInstallClicked(const QString& repo) {
 }
 
 void RLMMPluginManagerTab::onInstalled(const QString& repo) {
+    qCInfo(toolkitLog).noquote() << repo + ": Installed version" << mInstaller.plugin(repo).version;
+
     const int index = indexOf(repo);
     Row& row = mRows[index];
     row.busy = false;
@@ -331,8 +342,10 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
 
     if (!mInstaller.uninstall(repo)) {
         updateRow(index, "Could not be uninstalled, the list of plugins could not be saved", Icons::STATUS_PROBLEM);
+        qCWarning(toolkitLog).noquote() << repo + ": Could not be uninstalled, the list of plugins could not be saved";
         return;
     }
+    qCInfo(toolkitLog).noquote() << repo + ": Uninstalled";
     if (!row.loadedFrom.isEmpty()) {
         mPluginManager.unloadPlugins(row.loadedFrom);
         row.loadedFrom.clear();

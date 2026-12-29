@@ -22,6 +22,9 @@ public:
     // The color already depends on whether the icon is enabled, so the mode does not matter
     QPixmap pixmap(const QSize& size, QIcon::Mode, QIcon::State state) override {
         QPixmap pixmap = mIcon.pixmap(size, 1.0, QIcon::Normal, state);
+        if (pixmap.isNull()) {
+            return pixmap;    // There is no such icon
+        }
         QPainter painter(&pixmap);
         painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
         painter.fillRect(pixmap.rect(), mColor);

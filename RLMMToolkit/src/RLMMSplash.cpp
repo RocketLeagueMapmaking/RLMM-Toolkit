@@ -11,6 +11,7 @@
 #include <QPushButton>
 
 #include "filepaths.hpp"
+#include "OutputLog.hpp"
 #include "version.hpp"
 
 
@@ -105,6 +106,8 @@ void RLMMSplash::checkForUpdates(RLMMInitTask& task) {
 }
 
 void RLMMSplash::onUpdateAvailable(RLMMInitTask& task, const QString& ver, const QUrl& url, const QByteArray& sha) {
+    qCInfo(toolkitLog).noquote() << "Version" << ver << "of the toolkit is available";
+
     QMessageBox msgBox(this);
     msgBox.setIcon(QMessageBox::NoIcon);
     msgBox.setWindowTitle("Update Available");
@@ -115,6 +118,7 @@ void RLMMSplash::onUpdateAvailable(RLMMInitTask& task, const QString& ver, const
     msgBox.exec();
 
     if (msgBox.clickedButton() == updateBtn) {
+        qCInfo(toolkitLog).noquote() << "Updating to version" << ver;
         mUpdater.startUpdate(url, sha);
     }
     task.complete(true);
@@ -127,7 +131,7 @@ void RLMMSplash::onUpToDate(RLMMInitTask& task) {
 }
 
 void RLMMSplash::onUpdateFailed(RLMMInitTask& task, const QString& err) {
-    qWarning() << "Update check failed:" << err;
+    qCWarning(toolkitLog).noquote() << "Checking for updates of the toolkit failed:" << err;
     showMessage("Update failed, see log", Qt::AlignBottom | Qt::AlignRight, Qt::white);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     task.complete(false);

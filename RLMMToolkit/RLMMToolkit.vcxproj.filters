@@ -41,6 +41,12 @@
     <ClCompile Include="src\icons.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\OutputLog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RLMMLogWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\utils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -122,6 +128,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\icons.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <QtMoc Include="include\OutputLog.hpp">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <ClInclude Include="include\RLMMLogWindow.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

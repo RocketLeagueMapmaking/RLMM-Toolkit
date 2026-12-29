@@ -31,7 +31,7 @@ void Updater::checkForUpdate(const QUrl& releaseUrl) {
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
-            emit failed("Network Error");
+            emit failed(reply->errorString());
             return;
         }
 

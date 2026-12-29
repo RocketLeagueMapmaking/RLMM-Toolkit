@@ -8,6 +8,7 @@
 #include <QVBoxLayout>
 
 #include "icons.hpp"
+#include "OutputLog.hpp"
 #include "settings.hpp"
 
 namespace {
@@ -106,6 +107,7 @@ QGroupBox* RLMMHomeTab::createConnections() {
     const QString saved = toolkitSettings().value(SETTING_ROCKET_LEAGUE_PATH).toString();
     mPathEdit.setText(QDir::toNativeSeparators(saved));
     if (!saved.isEmpty() && findRocketLeague(saved).isEmpty()) {
+        qCWarning(toolkitLog).noquote() << "Rocket League is not in this folder anymore:" << QDir::toNativeSeparators(saved);
         mPathProblem.setText("Rocket League is not in this folder anymore.");
         mPathProblem.show();
     }
@@ -124,6 +126,9 @@ void RLMMHomeTab::setRocketLeaguePath(const QString& path) {
         toolkitSettings().remove(SETTING_ROCKET_LEAGUE_PATH);
     }
     else if (!folder.isEmpty()) {
+        if (folder != toolkitSettings().value(SETTING_ROCKET_LEAGUE_PATH).toString()) {
+            qCInfo(toolkitLog).noquote() << "The Rocket League File Path is now" << QDir::toNativeSeparators(folder);
+        }
         toolkitSettings().setValue(SETTING_ROCKET_LEAGUE_PATH, folder);
         mPathEdit.setText(QDir::toNativeSeparators(folder));
     }
