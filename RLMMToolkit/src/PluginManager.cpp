@@ -2,6 +2,7 @@
 #include "RLMMInterface.hpp"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QPluginLoader>
 
 PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
@@ -32,6 +33,17 @@ QString PluginManager::loadPlugins(const QString& directory) {
         }
     }
     return loaded ? QString() : error;
+}
+
+void PluginManager::unloadPlugins(const QString& directory) {
+    const QString path = QDir(directory).canonicalPath();
+    for (int i = int(mLoaders.size()) - 1; i >= 0; --i) {
+        if (QFileInfo(mLoaders[i]->fileName()).canonicalPath() == path) {
+            QPluginLoader* loader = mLoaders.takeAt(i);
+            loader->unload();
+            delete loader;
+        }
+    }
 }
 
 QString PluginManager::loadPlugin(const QString& path) {

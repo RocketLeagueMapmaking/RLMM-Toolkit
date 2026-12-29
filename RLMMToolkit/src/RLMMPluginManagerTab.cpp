@@ -38,6 +38,10 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     mTable.setSelectionMode(QAbstractItemView::NoSelection);
     mTable.setFocusPolicy(Qt::NoFocus);
 
+    mCheckButton.setStyleSheet(
+        "QPushButton { background-color: #2e7d32; color: white; border: none; border-radius: 4px; padding: 5px 12px; }"
+        "QPushButton:hover { background-color: #388e3c; }"
+        "QPushButton:pressed { background-color: #1b5e20; }");
     mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name");
 
     auto* bottom = new QHBoxLayout();
@@ -85,8 +89,9 @@ void RLMMPluginManagerTab::loadInstalledPlugins() {
 }
 
 void RLMMPluginManagerTab::loadPlugin(Row& row) {
-    const QString error = mPluginManager.loadPlugins(mInstaller.path(mInstaller.plugin(row.repo)));
-    row.loaded = error.isEmpty();
+    const QString path = mInstaller.path(mInstaller.plugin(row.repo));
+    const QString error = mPluginManager.loadPlugins(path);
+    row.loadedFrom = error.isEmpty() ? path : QString();
     row.note = error.isEmpty() ? QString() : "Could not be loaded: " + error;
 }
 
@@ -222,11 +227,11 @@ void RLMMPluginManagerTab::onInstalled(const QString& repo) {
     const int index = indexOf(repo);
     Row& row = mRows[index];
     row.busy = false;
-    if (row.loaded) {
-        row.note = "Restart the toolkit to use this version";
+    if (row.loadedFrom.isEmpty()) {
+        loadPlugin(row);
     }
     else {
-        loadPlugin(row);
+        row.note = "Restart the toolkit to use this version";
     }
     updateRow(index);
 }
@@ -246,6 +251,10 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
         updateRow(index, "Could not be uninstalled, the list of plugins could not be saved");
         return;
     }
-    row.note = row.loaded ? "Uninstalled, restart the toolkit to close its tab" : QString();
+    if (!row.loadedFrom.isEmpty()) {
+        mPluginManager.unloadPlugins(row.loadedFrom);
+        row.loadedFrom.clear();
+    }
+    row.note.clear();
     updateRow(index);
 }

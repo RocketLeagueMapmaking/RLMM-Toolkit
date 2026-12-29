@@ -30,7 +30,7 @@ private:
         QPushButton* install = nullptr;
         QPushButton* uninstall = nullptr;
         bool busy = false;
-        bool loaded = false;    // Stays true until the toolkit is restarted
+        QString loadedFrom;     // Not the installed version after an update, empty if not loaded
         QString note;           // Shown instead of the usual status
     };
 
