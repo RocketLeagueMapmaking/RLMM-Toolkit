@@ -9,16 +9,15 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QStringList>
 #include <QVersionNumber>
 
 #include "miniz.h"
 
 namespace {
 
-// Always listed, also when they are not installed
-const char* const DEFAULT_REPOS[] = {
-    "RocketLeagueMapmaking/TestPlugin1",
-};
+// "owner/name" of plugins that are always listed, also when they are not installed. None yet.
+const QStringList DEFAULT_REPOS = {};
 
 const char* const STATE_FILE = "installed.json";
 
@@ -86,7 +85,7 @@ PluginInstaller::PluginInstaller(QNetworkAccessManager& networkManager, const QS
         deleteUnusedFolders();
     }
 
-    for (const char* repo : DEFAULT_REPOS) {
+    for (const QString& repo : DEFAULT_REPOS) {
         if (indexOf(repo) < 0) {
             mPlugins.append(Plugin{ repo, {}, {} });
         }
@@ -110,12 +109,7 @@ QString PluginInstaller::parseRepo(const QString& text) {
 }
 
 bool PluginInstaller::isDefault(const QString& repo) {
-    for (const char* other : DEFAULT_REPOS) {
-        if (repo.compare(QLatin1String(other), Qt::CaseInsensitive) == 0) {
-            return true;
-        }
-    }
-    return false;
+    return DEFAULT_REPOS.contains(repo, Qt::CaseInsensitive);
 }
 
 int PluginInstaller::indexOf(const QString& repo) const {
@@ -162,7 +156,7 @@ void PluginInstaller::check(const QString& repo) {
         if (reply->error() != QNetworkReply::NoError) {
             const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (status == 404) {
-                emit failed(repo, "This repository has no release");
+                explainNotFound(repo);
             }
             else if (status == 403 || status == 429) {
                 emit failed(repo, "GitHub's hourly request limit was reached, try again later");
@@ -198,6 +192,25 @@ void PluginInstaller::check(const QString& repo) {
 
         mReleases.insert(repo, release);
         emit checked(repo);
+        });
+}
+
+// GitHub answers the same for a repository without a release as for one that it does not show.
+void PluginInstaller::explainNotFound(const QString& repo) {
+    QNetworkReply* reply = mNam.get(makeRequest(QUrl("https://api.github.com/repos/" + repo)));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, repo]() {
+        reply->deleteLater();
+
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == 404) {
+            emit failed(repo, "This repository does not exist, or it is private");
+        }
+        else if (reply->error() == QNetworkReply::NoError) {
+            emit failed(repo, "This repository has no release yet. Drafts and pre-releases do not count");
+        }
+        else {
+            emit failed(repo, "No release was found");
+        }
         });
 }
 

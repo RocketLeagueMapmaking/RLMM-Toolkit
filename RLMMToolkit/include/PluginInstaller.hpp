@@ -59,6 +59,7 @@ private:
     };
 
     int indexOf(const QString& repo) const;
+    void explainNotFound(const QString& repo);
     bool load();
     bool save() const;
     void deleteUnusedFolders();
