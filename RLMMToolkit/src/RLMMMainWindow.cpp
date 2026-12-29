@@ -6,6 +6,7 @@
 #include <QUrl>
 
 #include "consts.hpp"
+#include "icons.hpp"
 #include "RLMMMainWindow.hpp"
 #include "RLMMStyle.hpp"
 #include "version.hpp"
@@ -24,8 +25,8 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, QWidget* p
     mStatusLabel = new QLabel(this);
     statusBar()->addPermanentWidget(mStatusLabel);
 
-    mTabs.addTab(&mHomeTab, mHomeTab.name());
-    mTabs.addTab(&mPluginManagerTab, mPluginManagerTab.name());
+    mTabs.addTab(&mHomeTab, themeIcon(Icons::HOME), mHomeTab.name());
+    mTabs.addTab(&mPluginManagerTab, themeIcon(Icons::PLUGINS), mPluginManagerTab.name());
     mPluginManager.loadPlugins(
         QCoreApplication::applicationDirPath() + "/plugins"
     );
@@ -42,7 +43,7 @@ RLMMMainWindow::~RLMMMainWindow() {
 
 void RLMMMainWindow::createMenus() {
     QMenu* file = menuBar()->addMenu("&File");
-    connect(file->addAction("E&xit"), &QAction::triggered, this, &QWidget::close);
+    connect(file->addAction(themeIcon(Icons::EXIT), "E&xit"), &QAction::triggered, this, &QWidget::close);
 
     QMenu* preferences = menuBar()->addMenu("&Preferences");
     QAction* light = preferences->addAction("&Light theme");
@@ -51,10 +52,10 @@ void RLMMMainWindow::createMenus() {
     connect(light, &QAction::toggled, this, &RLMMStyle::setLight);
 
     QMenu* about = menuBar()->addMenu("&About");
-    connect(about->addAction("&GitHub"), &QAction::triggered, this, []() {
+    connect(about->addAction(themeIcon(Icons::GITHUB), "&GitHub"), &QAction::triggered, this, []() {
         QDesktopServices::openUrl(QUrl(URL_GITHUB));
         });
-    mReadmeAction = about->addAction("View &Readme");
+    mReadmeAction = about->addAction(themeIcon(Icons::README), "View &Readme");
     connect(mReadmeAction, &QAction::triggered, this, [this]() {
         QDesktopServices::openUrl(mPluginManager.plugin(mTabs.currentWidget()).readme);
         });

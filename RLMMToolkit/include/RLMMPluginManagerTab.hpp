@@ -8,6 +8,7 @@
 #include <QWidget>
 
 #include "PluginInstaller.hpp"
+#include "icons.hpp"
 
 class PluginManager;
 
@@ -32,13 +33,14 @@ private:
         QPushButton* uninstall = nullptr;
         bool busy = false;
         QString loadedFrom;     // Not the installed version after an update, empty if not loaded
-        QString note;           // Shown instead of the usual status
+        QString note;           // Shown instead of the usual status, with its icon
+        Icons16 noteIcon = Icons16::None;
     };
 
     int indexOf(const QString& repo) const;
     void setUpTable();
     void addRow(const QString& repo);
-    void updateRow(int index, const QString& message = {});
+    void updateRow(int index, const QString& message = {}, Icons16 icon = Icons16::None);
     void loadPlugin(Row& row);
 
     void checkAll();

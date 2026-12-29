@@ -12,6 +12,7 @@
 #include <QtMath>
 
 #include "filepaths.hpp"
+#include "icons.hpp"
 #include "settings.hpp"
 
 // What differs between the light and the dark theme
@@ -56,6 +57,7 @@ const double CARD_ELEVATION = 1.5;
 const double BUTTON_ELEVATION = 1;
 const int BUTTON_EDGE = 6;               // Width of the darker tone on the left
 const int BUTTON_PADDING = 14;
+const int BUTTON_ICON_SPACING = 7;
 const int SELECTION_EDGE = 4;
 const int TITLE_PADDING = 7;
 const double TITLE_SCALE = 1.3;          // Compared to the font of the text
@@ -268,6 +270,35 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
         }
         break;
 
+    case CE_PushButtonLabel:
+        if (const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option); button && !button->icon.isNull()) {
+            QStyleOptionButton label = *button;
+            const bool enabled = button->state & State_Enabled;
+            label.icon = tintedIcon(button->icon, button->palette.color(enabled ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
+            if (button->text.isEmpty() || (button->features & QStyleOptionButton::HasMenu)) {
+                QProxyStyle::drawControl(element, &label, painter, widget);
+                return;
+            }
+
+            // Fusion puts the text too close to the icon
+            const bool underline = proxy()->styleHint(SH_UnderlineShortcut, button, widget);
+            const int flags = Qt::AlignVCenter | Qt::AlignLeft | (underline ? Qt::TextShowMnemonic : Qt::TextHideMnemonic);
+            const int textWidth = button->fontMetrics.size(Qt::TextShowMnemonic, button->text).width();
+            const int iconWidth = button->iconSize.width() + BUTTON_ICON_SPACING;
+            const int left = button->rect.left() + qMax(0, (button->rect.width() - iconWidth - textWidth) / 2);
+
+            QRect iconRect(QPoint(left, 0), button->iconSize);
+            iconRect.moveCenter(QPoint(iconRect.center().x(), button->rect.center().y()));
+            label.icon.paint(painter, visualRect(button->direction, button->rect, iconRect), Qt::AlignCenter,
+                enabled ? QIcon::Normal : QIcon::Disabled, button->state & State_On ? QIcon::On : QIcon::Off);
+
+            const QRect textRect(left + iconWidth, button->rect.top(), textWidth, button->rect.height());
+            proxy()->drawItemText(painter, visualRect(button->direction, button->rect, textRect), flags,
+                button->palette, enabled, button->text, QPalette::ButtonText);
+            return;
+        }
+        break;
+
     case CE_ProgressBarGroove:
         painter->fillRect(option->rect, DARK_GREEN);
         return;
@@ -310,6 +341,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
         if (const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option)) {
             QStyleOptionTab label = *tab;
             const QColor color = tab->state & State_Enabled ? WHITE : MEDIUM_GRAY;
+            label.icon = tintedIcon(tab->icon, color);
             label.palette.setColor(QPalette::WindowText, color);
             label.palette.setColor(QPalette::ButtonText, color);
             QProxyStyle::drawControl(element, &label, painter, widget);
@@ -338,15 +370,39 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
         break;
 
     case CE_ItemViewItem:
-        // A gray that links and buttons are still visible on, with a green edge
-        if (const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option); item && (item->state & State_Selected)) {
-            QStyleOptionViewItem selected = *item;
-            selected.palette.setColor(QPalette::Highlight, mTheme.field);
-            selected.palette.setColor(QPalette::HighlightedText, mTheme.text);
-            QProxyStyle::drawControl(element, &selected, painter, widget);
-            if (item->index.column() == 0) {
+        if (const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option)) {
+            // Links and buttons are still visible on this gray. The edge is what is green about it
+            QStyleOptionViewItem copy = *item;
+            copy.icon = tintedIcon(item->icon, item->state & State_Enabled ? mTheme.text : mTheme.disabledText);
+            copy.palette.setColor(QPalette::Highlight, mTheme.field);
+            copy.palette.setColor(QPalette::HighlightedText, mTheme.text);
+            QProxyStyle::drawControl(element, &copy, painter, widget);
+            if ((item->state & State_Selected) && item->index.column() == 0) {
                 painter->fillRect(QRect(item->rect.topLeft(), QSize(SELECTION_EDGE, item->rect.height())), mTheme.accent);
             }
+            return;
+        }
+        break;
+
+    case CE_MenuItem:
+        if (const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option)) {
+            QStyleOptionMenuItem copy = *item;
+            if (!(item->state & State_Enabled)) {
+                copy.icon = tintedIcon(item->icon, mTheme.disabledText);
+            }
+            else {
+                copy.icon = tintedIcon(item->icon, item->state & State_Selected ? WHITE : mTheme.text);
+            }
+            QProxyStyle::drawControl(element, &copy, painter, widget);
+            return;
+        }
+        break;
+
+    case CE_ToolButtonLabel:
+        if (const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
+            QStyleOptionToolButton copy = *button;
+            copy.icon = tintedIcon(button->icon, button->state & State_Enabled ? mTheme.text : mTheme.disabledText);
+            QProxyStyle::drawControl(element, &copy, painter, widget);
             return;
         }
         break;
@@ -459,8 +515,12 @@ QRect RLMMStyle::subControlRect(ComplexControl control, const QStyleOptionComple
 
 QSize RLMMStyle::sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& size, const QWidget* widget) const {
     switch (type) {
-    case CT_PushButton:
-        return size + QSize(BUTTON_EDGE + 2 * BUTTON_PADDING, BUTTON_PADDING) + shadowSize(BUTTON_ELEVATION);
+    case CT_PushButton: {
+        const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option);
+        const bool hasIcon = button && !button->icon.isNull() && !button->text.isEmpty();
+        const int iconSpacing = hasIcon ? BUTTON_ICON_SPACING - 4 : 0;     // The size already has 4 from QPushButton
+        return size + QSize(BUTTON_EDGE + 2 * BUTTON_PADDING + iconSpacing, BUTTON_PADDING) + shadowSize(BUTTON_ELEVATION);
+    }
     case CT_LineEdit:
         return QProxyStyle::sizeFromContents(type, option, size, widget) + QSize(2 * FIELD_PADDING, FIELD_PADDING);
     case CT_ComboBox:

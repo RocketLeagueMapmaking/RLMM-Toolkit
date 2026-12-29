@@ -13,6 +13,8 @@
 
 namespace {
 
+const int ICON_SIZE = 16;
+
 enum Column { PluginColumn, InstalledColumn, LatestColumn, StatusColumn, InstallColumn, UninstallColumn, ColumnCount };
 
 // The app itself may be in Program Files, where it cannot write.
@@ -34,6 +36,8 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     setUpTable();
 
     mCheckButton.setDefault(true);
+    mCheckButton.setIcon(themeIcon(Icons::CHECK_FOR_UPDATES));
+    mAddButton.setIcon(themeIcon(Icons::ADD));
     mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name or the path of a DLL or zip file");
 
     auto* bottom = new QHBoxLayout();
@@ -60,10 +64,10 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
         });
     connect(&mInstaller, &PluginInstaller::failed, this, [this](const QString& repo, const QString& reason) {
         mRows[indexOf(repo)].busy = false;
-        updateRow(indexOf(repo), reason);
+        updateRow(indexOf(repo), reason, Icons::STATUS_PROBLEM);
         });
     connect(&mInstaller, &PluginInstaller::progress, this, [this](const QString& repo, int percent) {
-        updateRow(indexOf(repo), QString("Downloading... %1%").arg(percent));
+        updateRow(indexOf(repo), QString("Downloading... %1%").arg(percent), Icons::STATUS_BUSY);
         });
 }
 
@@ -90,6 +94,7 @@ void RLMMPluginManagerTab::loadPlugin(Row& row) {
     const QString error = mPluginManager.loadPlugins(path, version, readme);
     row.loadedFrom = error.isEmpty() ? path : QString();
     row.note = error.isEmpty() ? QString() : "Could not be loaded: " + error;
+    row.noteIcon = Icons::STATUS_PROBLEM;
 }
 
 // GitHub limits the number of requests, so wait until someone looks.
@@ -112,6 +117,7 @@ void RLMMPluginManagerTab::setUpTable() {
     mTable.setSelectionBehavior(QAbstractItemView::SelectRows);
     mTable.setSelectionMode(QAbstractItemView::SingleSelection);
     mTable.setFocusPolicy(Qt::NoFocus);
+    mTable.setIconSize(QSize(ICON_SIZE, ICON_SIZE));
 
     QHeaderView* header = mTable.horizontalHeader();
     header->setHighlightSections(false);    // Otherwise, the titles are bold while a row is selected
@@ -124,9 +130,9 @@ void RLMMPluginManagerTab::setUpTable() {
     const int versionWidth = metrics.horizontalAdvance("0000-00-00") + 16;
     header->resizeSection(InstalledColumn, versionWidth);
     header->resizeSection(LatestColumn, versionWidth);
-    header->resizeSection(StatusColumn, metrics.horizontalAdvance("This repository has no release") + 16);
+    header->resizeSection(StatusColumn, metrics.horizontalAdvance("This repository has no release") + ICON_SIZE + 24);
 
-    const int buttonWidth = QPushButton("Uninstall").sizeHint().width();    // The longest of the texts
+    const int buttonWidth = QPushButton(themeIcon(Icons::UNINSTALL), "Uninstall").sizeHint().width();    // The longest of the texts
     header->resizeSection(InstallColumn, buttonWidth);
     header->resizeSection(UninstallColumn, buttonWidth);
 }
@@ -185,18 +191,21 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     updateRow(index);
 }
 
-void RLMMPluginManagerTab::updateRow(int index, const QString& message) {
+void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 icon) {
     const Row& row = mRows[index];
     const Plugin plugin = mInstaller.plugin(row.repo);
     const QString latest = mInstaller.latestVersion(row.repo);
     const bool updateAvailable = mInstaller.isUpdateAvailable(row.repo);
 
     QString status;
+    Icons16 statusIcon = Icons16::None;
     if (!message.isEmpty()) {
         status = message;
+        statusIcon = icon;
     }
     else if (!row.note.isEmpty()) {
         status = row.note;
+        statusIcon = row.noteIcon;
     }
     else if (!plugin.isInstalled()) {
         status = "Not installed";
@@ -206,25 +215,30 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message) {
     }
     else {
         status = updateAvailable ? "Update available" : "Up to date";
+        statusIcon = updateAvailable ? Icons::STATUS_UPDATE : Icons::STATUS_UP_TO_DATE;
     }
 
     mTable.item(index, InstalledColumn)->setText(plugin.isInstalled() ? plugin.version : "-");
     mTable.item(index, LatestColumn)->setText(latest.isEmpty() ? "-" : latest);
     mTable.item(index, StatusColumn)->setText(status);
     mTable.item(index, StatusColumn)->setToolTip(status);
+    mTable.item(index, StatusColumn)->setIcon(statusIcon == Icons16::None ? QIcon() : themeIcon(statusIcon));
 
     if (PluginInstaller::isLocal(row.repo)) {
         // Always enabled, so that there is no need to check for updates after every build
         row.install->setText(plugin.isInstalled() ? "Reload" : "Install");
+        row.install->setIcon(themeIcon(plugin.isInstalled() ? Icons::RELOAD : Icons::INSTALL));
         row.install->setEnabled(!row.busy);
     }
     else {
         row.install->setText(plugin.isInstalled() ? "Update" : "Install");
+        row.install->setIcon(themeIcon(Icons::INSTALL));
         row.install->setEnabled(!row.busy && !latest.isEmpty() && (!plugin.isInstalled() || updateAvailable));
     }
 
     const bool removable = !plugin.isInstalled() && !PluginInstaller::isDefault(row.repo);
     row.uninstall->setText(removable ? "Remove" : "Uninstall");
+    row.uninstall->setIcon(themeIcon(removable ? Icons::REMOVE : Icons::UNINSTALL));
     row.uninstall->setEnabled(!row.busy && (plugin.isInstalled() || removable));
 }
 
@@ -241,7 +255,7 @@ void RLMMPluginManagerTab::check(int index) {
         return;
     }
     mRows[index].busy = true;
-    updateRow(index, "Checking...");
+    updateRow(index, "Checking...", Icons::STATUS_BUSY);
     mInstaller.check(mRows[index].repo);
 }
 
@@ -282,7 +296,7 @@ void RLMMPluginManagerTab::onAddClicked() {
 void RLMMPluginManagerTab::onInstallClicked(const QString& repo) {
     const int index = indexOf(repo);
     mRows[index].busy = true;
-    updateRow(index, PluginInstaller::isLocal(repo) ? "Copying..." : "Downloading...");
+    updateRow(index, PluginInstaller::isLocal(repo) ? "Copying..." : "Downloading...", Icons::STATUS_BUSY);
     mInstaller.install(repo);
 }
 
@@ -299,6 +313,7 @@ void RLMMPluginManagerTab::onInstalled(const QString& repo) {
     }
     else {
         row.note = "Restart the toolkit to use this version";
+        row.noteIcon = Icons::STATUS_RESTART;
     }
     updateRow(index);
 }
@@ -315,7 +330,7 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
     }
 
     if (!mInstaller.uninstall(repo)) {
-        updateRow(index, "Could not be uninstalled, the list of plugins could not be saved");
+        updateRow(index, "Could not be uninstalled, the list of plugins could not be saved", Icons::STATUS_PROBLEM);
         return;
     }
     if (!row.loadedFrom.isEmpty()) {

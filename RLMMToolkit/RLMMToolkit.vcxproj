@@ -69,14 +69,14 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile />
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater;$(ProjectDir)..\external\qlementine-icons\sources\include</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_APP="$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile />
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater;$(ProjectDir)..\external\qlementine-icons\sources\include</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_APP="$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
@@ -117,6 +117,7 @@
     <ClCompile Include="..\RLMMUpdater\miniz.c" />
     <ClCompile Include="src\RLMMSplash.cpp" />
     <ClCompile Include="src\RLMMStyle.cpp" />
+    <ClCompile Include="src\icons.cpp" />
     <ClCompile Include="src\RLMMWidgets.cpp" />
     <ClCompile Include="src\RLMMMainWindow.cpp" />
     <ClCompile Include="src\Updater.cpp" />
@@ -124,6 +125,7 @@
   </ItemGroup>
   <ItemGroup>
     <QtRcc Include="resources.qrc" />
+    <QtRcc Include="$(IntDir)qlementine_icons.qrc" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="include\RLMMMainWindow.hpp" />
@@ -142,6 +144,7 @@
     <ClInclude Include="include\RLMMInterface.hpp" />
     <ClInclude Include="include\RLMMStyle.hpp" />
     <ClInclude Include="include\settings.hpp" />
+    <ClInclude Include="include\icons.hpp" />
     <ClInclude Include="include\utils.hpp" />
     <QtMoc Include="include\RLMMWidgets.hpp" />
     <QtMoc Include="include\RLMMSplash.hpp" />
@@ -152,6 +155,20 @@
       <Project>{d5637680-70b7-43b6-90fe-c361bbb74cbd}</Project>
     </ProjectReference>
   </ItemGroup>
+  <!-- Qlementine Icons is made for CMake. This lists its 16 px icons like its CMakeLists.txt does. -->
+  <Target Name="ListQlementineIcons" BeforeTargets="PrepareForBuild;QtRccInit">
+    <ItemGroup>
+      <QlementineIcon Include="..\external\qlementine-icons\sources\resources\icons\16\**\*.svg" />
+      <QlementineIcon>
+        <Alias>16/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)</Alias>
+      </QlementineIcon>
+      <QlementineLine Include="&lt;RCC&gt;&lt;qresource prefix=&quot;/qlementine/icons&quot;&gt;" />
+      <QlementineLine Include="@(QlementineIcon->'&lt;file alias=&quot;%(Alias)&quot;&gt;%(FullPath)&lt;/file&gt;')" />
+      <QlementineLine Include="&lt;/qresource&gt;&lt;/RCC&gt;" />
+    </ItemGroup>
+    <Error Condition="'@(QlementineIcon)' == ''" Text="The icons are missing. Run this to download them: git submodule update --init" />
+    <WriteLinesToFile File="$(IntDir)qlementine_icons.qrc" Lines="@(QlementineLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />

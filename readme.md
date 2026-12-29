@@ -7,6 +7,9 @@ Qt 6.11.0 (6.10.2 in pipeline)
 NSIS
 Add NSIS to path
 
+# Once after cloning, downloads the icons
+git submodule update --init
+
 # Once, or when the Dockerfile changes (downloads several GB)
 docker build -t rlmm-toolkit-build -m 4g docker
 

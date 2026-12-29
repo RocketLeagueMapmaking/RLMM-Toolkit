@@ -50,4 +50,5 @@ CMD robocopy C:\src C:\build /MIR /XD .git .vs x64 dist /XF *.user /NFL /NDL /NJ
  && mkdir C:\src\dist `
  && copy /y x64\Release\RLMMToolkit.exe C:\src\dist\ `
  && copy /y x64\Release\RLMMUpdater.exe C:\src\dist\ `
+ && copy /y external\qlementine-icons\LICENSE C:\src\dist\LICENSE-qlementine-icons.txt `
  && windeployqt C:\src\dist\RLMMToolkit.exe --release --no-translations

@@ -11,6 +11,7 @@ struct RLMMTheme;
 //   QGroupBox                  a card with a black title
 //   QPushButton                a gray button
 //   QPushButton, setDefault()  a green button, for the main action
+//   QIcon, setIsMask(true)     an icon in the color of the text next to it, see icons.hpp
 //
 // Widgets that are not mentioned in here look like in Qt's Fusion style, with these colors.
 class RLMMStyle : public QProxyStyle {

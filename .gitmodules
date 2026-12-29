@@ -1,0 +1,4 @@
+[submodule "external/qlementine-icons"]
+	path = external/qlementine-icons
+	url = https://github.com/oclero/qlementine-icons.git
+	shallow = true

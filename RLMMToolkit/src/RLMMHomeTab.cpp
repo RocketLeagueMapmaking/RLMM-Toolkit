@@ -4,8 +4,10 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 
+#include "icons.hpp"
 #include "settings.hpp"
 
 namespace {
@@ -16,15 +18,16 @@ const char* const INTRODUCTION = R"(
 )";
 
 struct HomeLink {
+    Icons16 icon;
     const char* label;    // In front of the link, can be empty
     const char* text;
     const char* url;
 };
 
 const HomeLink LINKS[] = {
-    { "Discord: ", "https://discord.gg/PWu3ZWa", "https://discord.gg/PWu3ZWa" },
-    { "", "RocketLeagueMapmaking.com", "https://rocketleaguemapmaking.com" },
-    { "", "https://github.com/RocketLeagueMapmaking", "https://github.com/RocketLeagueMapmaking" },
+    { Icons::DISCORD, "Discord: ", "https://discord.gg/PWu3ZWa", "https://discord.gg/PWu3ZWa" },
+    { Icons::WEBSITE, "", "RocketLeagueMapmaking.com", "https://rocketleaguemapmaking.com" },
+    { Icons::GITHUB, "", "https://github.com/RocketLeagueMapmaking", "https://github.com/RocketLeagueMapmaking" },
 };
 
 QLabel* createText(const QString& html) {
@@ -76,7 +79,10 @@ QGroupBox* RLMMHomeTab::createLinks() {
     auto* box = new QGroupBox("Links");
     auto* layout = new QVBoxLayout(box);
     for (const HomeLink& link : LINKS) {
-        layout->addWidget(createText(QString("%1<a href=\"%2\">%3</a>").arg(link.label, link.url, link.text)));
+        auto* row = new QHBoxLayout();
+        row->addWidget(new IconLabel(link.icon));
+        row->addWidget(createText(QString("%1<a href=\"%2\">%3</a>").arg(link.label, link.url, link.text)), 1);
+        layout->addLayout(row);
     }
     return box;
 }
@@ -86,6 +92,7 @@ QGroupBox* RLMMHomeTab::createLinks() {
 QGroupBox* RLMMHomeTab::createConnections() {
     mPathEdit.setPlaceholderText("The folder where Rocket League is installed");
     mBrowseButton.setText("Browse...");
+    mBrowseButton.setIcon(themeIcon(Icons::BROWSE));
     mPathProblem.setWordWrap(true);
     mPathProblem.hide();
 

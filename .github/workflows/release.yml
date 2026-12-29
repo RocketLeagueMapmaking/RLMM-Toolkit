@@ -16,6 +16,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -53,6 +55,7 @@ jobs:
           mkdir dist
           Copy-Item x64/Release/RLMMToolkit.exe dist/
           Copy-Item x64/Release/RLMMUpdater.exe dist/
+          Copy-Item external/qlementine-icons/LICENSE dist/LICENSE-qlementine-icons.txt
           windeployqt dist/RLMMToolkit.exe --release --no-translations
 
       - name: Zip
