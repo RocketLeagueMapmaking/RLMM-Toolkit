@@ -9,11 +9,15 @@
 
 #include "RLMMMainWindow.hpp"
 #include "RLMMSplash.hpp"
+#include "RLMMStyle.hpp"
 #include "Updater.hpp"
 
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
+    app.setStyle(new RLMMStyle());
+    app.setPalette(app.style()->standardPalette());
+
     QNetworkAccessManager nam;
 
     Updater updater(nam);

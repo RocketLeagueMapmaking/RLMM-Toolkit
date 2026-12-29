@@ -38,10 +38,7 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     mTable.setSelectionMode(QAbstractItemView::NoSelection);
     mTable.setFocusPolicy(Qt::NoFocus);
 
-    mCheckButton.setStyleSheet(
-        "QPushButton { background-color: #2e7d32; color: white; border: none; border-radius: 4px; padding: 5px 12px; }"
-        "QPushButton:hover { background-color: #388e3c; }"
-        "QPushButton:pressed { background-color: #1b5e20; }");
+    mCheckButton.setDefault(true);
     mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name");
 
     auto* bottom = new QHBoxLayout();

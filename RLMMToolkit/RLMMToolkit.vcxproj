@@ -116,6 +116,7 @@
     <ClCompile Include="src\PluginManager.cpp" />
     <ClCompile Include="..\RLMMUpdater\miniz.c" />
     <ClCompile Include="src\RLMMSplash.cpp" />
+    <ClCompile Include="src\RLMMStyle.cpp" />
     <ClCompile Include="src\RLMMWidgets.cpp" />
     <ClCompile Include="src\RLMMMainWindow.cpp" />
     <ClCompile Include="src\Updater.cpp" />
@@ -139,6 +140,7 @@
     <QtMoc Include="include\PluginInstaller.hpp" />
     <QtMoc Include="include\PluginManager.hpp" />
     <ClInclude Include="include\RLMMInterface.hpp" />
+    <ClInclude Include="include\RLMMStyle.hpp" />
     <ClInclude Include="include\utils.hpp" />
     <QtMoc Include="include\RLMMWidgets.hpp" />
     <QtMoc Include="include\RLMMSplash.hpp" />
