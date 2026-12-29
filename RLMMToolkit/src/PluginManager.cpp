@@ -1,10 +1,61 @@
 #include "PluginManager.hpp"
+#include "icons.hpp"
 #include "OutputLog.hpp"
 #include "RLMMInterface.hpp"
+#include "version.hpp"
 
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonObject>
 #include <QPluginLoader>
+#include <QRegularExpression>
+#include <QVersionNumber>
+
+namespace {
+
+QString interfaceId(const QPluginLoader& loader) {
+    return loader.metaData().value("IID").toString();
+}
+
+// Whether it is a plugin for any version of the toolkit. This does not run any of its code.
+bool isToolkitPlugin(const QPluginLoader& loader) {
+    return interfaceId(loader).startsWith(QString(RLMMInterface_iid).section('/', 0, 0) + '/');
+}
+
+PluginInfo readManifest(const QVariantMap& manifest) {
+    PluginInfo info;
+    info.id = manifest.value("id").toString();
+    info.title = manifest.value("title").toString();
+    info.author = manifest.value("author").toString();
+    info.version = manifest.value("version").toString();
+    info.description = manifest.value("description").toString();
+
+    const QUrl website(manifest.value("website").toString());
+    if (website.scheme() == "https" || website.scheme() == "http") {
+        info.readme = website;
+    }
+    if (info.title.isEmpty()) {
+        info.title = info.id;
+    }
+    return info;
+}
+
+// Builds that are not a release are assumed to be new enough. Their version is 0.0.0 or ends with -dev.
+bool isToolkitTooOld(const QString& minimumVersion) {
+    const QString version = VERSION_APP;
+    if (version == "0.0.0" || version.endsWith("-dev")) {
+        return false;
+    }
+    return QVersionNumber::fromString(version) < QVersionNumber::fromString(minimumVersion);
+}
+
+QString canonicalPath(const QPluginLoader& loader) {
+    return QFileInfo(loader.fileName()).canonicalPath();
+}
+
+}
+
+const QString PluginManager::DUPLICATE_ID = "Duplicate ID, disabled";
 
 PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
     QObject(parent),
@@ -12,20 +63,28 @@ PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
 {
 }
 
-// A plugin's widget belongs to the plugin, but its tab would delete it as well. Unloading the
-// plugin first deletes it the right way, which also removes the tab.
 PluginManager::~PluginManager() {
-    for (const LoadedPlugin& plugin : mPlugins) {
-        plugin.loader->unload();
+    while (!mPlugins.isEmpty()) {
+        unloadPlugin(mPlugins.takeLast());
     }
 }
 
 QString PluginManager::loadPlugins(const QString& directory, const QString& version, const QUrl& readme) {
     QDir dir(directory);
     bool loaded = false;
-    QString error = "There is no DLL in " + QDir::toNativeSeparators(directory);
+    QString error;
+    QString otherError = "There is no DLL in " + QDir::toNativeSeparators(directory);
     for (const QString& file : dir.entryList({ "*.dll" }, QDir::Files)) {
-        const QString reason = loadPlugin(dir.absoluteFilePath(file), version, readme);
+        const QString path = dir.absoluteFilePath(file);
+
+        // Plugins can come with other DLLs, so what is wrong with those matters less
+        const QPluginLoader loader(path);
+        if (!isToolkitPlugin(loader)) {
+            otherError = "Could not be loaded: " + (interfaceId(loader).isEmpty() ? loader.errorString() : "It is not a plugin for RLMM Toolkit");
+            continue;
+        }
+
+        const QString reason = loadPlugin(path, version, readme);
         if (reason.isEmpty()) {
             loaded = true;
         }
@@ -33,17 +92,18 @@ QString PluginManager::loadPlugins(const QString& directory, const QString& vers
             error = reason;
         }
     }
-    return loaded ? QString() : error;
+
+    if (loaded) {
+        return {};
+    }
+    return error.isEmpty() ? otherError : error;
 }
 
 void PluginManager::unloadPlugins(const QString& directory) {
     const QString path = QDir(directory).canonicalPath();
     for (int i = int(mPlugins.size()) - 1; i >= 0; --i) {
-        if (QFileInfo(mPlugins[i].loader->fileName()).canonicalPath() == path) {
-            const LoadedPlugin plugin = mPlugins.takeAt(i);
-            plugin.loader->unload();
-            delete plugin.loader;
-            qCInfo(toolkitLog).noquote() << "Unloaded" << plugin.info.name;
+        if (canonicalPath(*mPlugins[i].loader) == path) {
+            unloadPlugin(mPlugins.takeAt(i));
         }
     }
 }
@@ -57,18 +117,85 @@ PluginInfo PluginManager::plugin(const QWidget* tab) const {
     return {};
 }
 
+PluginInfo PluginManager::plugin(const QString& directory) const {
+    const QString path = QDir(directory).canonicalPath();
+    for (const LoadedPlugin& plugin : mPlugins) {
+        if (canonicalPath(*plugin.loader) == path) {
+            return plugin.info;
+        }
+    }
+    return {};
+}
+
+void PluginManager::tabOpened(const QWidget* tab) {
+    for (const LoadedPlugin& plugin : mPlugins) {
+        if (plugin.tab == tab) {
+            plugin.instance->tabOpened();
+            return;
+        }
+    }
+}
+
+// ---------- the steps in RLMMInterface.hpp ----------
+
 QString PluginManager::loadPlugin(const QString& path, const QString& version, const QUrl& readme) {
     auto* loader = new QPluginLoader(path, this);
-    auto* instance = qobject_cast<RLMMInterface*>(loader->instance());
+    const QString error = startPlugin(*loader, version, readme);
+    if (!error.isEmpty()) {
+        loader->unload();
+        delete loader;
+    }
+    return error;
+}
 
+QString PluginManager::startPlugin(QPluginLoader& loader, const QString& version, const QUrl& readme) {
+    // Calling a plugin with another interface would crash
+    if (interfaceId(loader) != RLMMInterface_iid) {
+        return "Made for another version of RLMM Toolkit";
+    }
+    auto* instance = qobject_cast<RLMMInterface*>(loader.instance());
     if (!instance) {
-        const QString error = loader->isLoaded() ? "It is not a plugin for RLMM Toolkit" : loader->errorString();
-        loader->deleteLater();
-        return error;
+        return "Could not be loaded: " + loader.errorString();
     }
 
-    mPlugins.append(LoadedPlugin{ loader, &instance->widget(), PluginInfo{ instance->name(), version, readme } });
-    mTabs.addTab(&instance->widget(), instance->name());
-    qCInfo(toolkitLog).noquote() << "Loaded" << instance->name() << "from" << QDir::toNativeSeparators(path);
+    const QVariantMap manifest = instance->manifest();
+    PluginInfo info = readManifest(manifest);
+    static const QRegularExpression validId("^[A-Za-z0-9_]+$");
+    if (!validId.match(info.id).hasMatch()) {
+        return QString("Invalid ID: \"%1\"").arg(info.id);
+    }
+    const QString minimumVersion = manifest.value("toolkitVersionMin").toString();
+    if (isToolkitTooOld(minimumVersion)) {
+        return QString("Needs RLMM Toolkit %1").arg(minimumVersion);
+    }
+    for (const LoadedPlugin& other : mPlugins) {
+        if (other.info.id.compare(info.id, Qt::CaseInsensitive) == 0) {
+            return DUPLICATE_ID;
+        }
+    }
+
+    QWidget* tab = instance->start();
+    if (!tab) {
+        instance->stop();
+        return "Could not be started";
+    }
+
+    qCInfo(toolkitLog).noquote() << "Loaded" << info.id << info.version << "from" << QDir::toNativeSeparators(loader.fileName());
+    if (!version.isEmpty()) {
+        info.version = version;
+    }
+    if (!readme.isEmpty()) {
+        info.readme = readme;
+    }
+    mPlugins.append(LoadedPlugin{ &loader, instance, tab, info });
+    mTabs.addTab(tab, themeIcon(manifest.value("icon").toString()), info.title);
     return {};
+}
+
+void PluginManager::unloadPlugin(const LoadedPlugin& plugin) {
+    mTabs.removeTab(mTabs.indexOf(plugin.tab));
+    plugin.instance->stop();
+    plugin.loader->unload();
+    delete plugin.loader;
+    qCInfo(toolkitLog).noquote() << "Unloaded" << plugin.info.id;
 }

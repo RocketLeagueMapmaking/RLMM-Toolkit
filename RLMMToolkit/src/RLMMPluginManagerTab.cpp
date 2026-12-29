@@ -89,6 +89,16 @@ void RLMMPluginManagerTab::loadInstalledPlugins() {
     }
 }
 
+// A plugin that was disabled for its ID can take over once the other one is gone.
+void RLMMPluginManagerTab::loadDuplicate() {
+    for (int i = 0; i < mRows.size(); ++i) {
+        if (mRows[i].note == PluginManager::DUPLICATE_ID) {
+            loadPlugin(mRows[i]);
+            updateRow(i);
+        }
+    }
+}
+
 void RLMMPluginManagerTab::loadPlugin(Row& row) {
     const Plugin plugin = mInstaller.plugin(row.repo);
     const QString path = mInstaller.path(plugin);
@@ -98,10 +108,10 @@ void RLMMPluginManagerTab::loadPlugin(Row& row) {
 
     const QString error = mPluginManager.loadPlugins(path, version, readme);
     row.loadedFrom = error.isEmpty() ? path : QString();
-    row.note = error.isEmpty() ? QString() : "Could not be loaded: " + error;
+    row.note = error;
     row.noteIcon = Icons::STATUS_PROBLEM;
     if (!error.isEmpty()) {
-        qCWarning(toolkitLog).noquote() << row.repo + ":" << row.note;
+        qCWarning(toolkitLog).noquote() << row.repo + ":" << error;
     }
 }
 
@@ -175,7 +185,6 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
         url = QUrl::fromLocalFile(file.path()).toString(QUrl::FullyEncoded);
     }
     auto* link = new QLabel(QString("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped()));
-    link->setToolTip(QDir::toNativeSeparators(repo));
     link->setOpenExternalLinks(true);
     link->setContentsMargins(6, 0, 6, 0);
     mTable.setCellWidget(index, PluginColumn, link);
@@ -197,6 +206,20 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
 
     mRows.append(row);
     updateRow(index);
+}
+
+// What is known about a plugin, for its tooltip
+QString RLMMPluginManagerTab::describe(const Row& row) const {
+    QStringList lines;
+    if (!row.loadedFrom.isEmpty()) {
+        const PluginInfo info = mPluginManager.plugin(row.loadedFrom);
+        lines << (info.author.isEmpty() ? info.title : QString("%1 by %2").arg(info.title, info.author));
+        if (!info.description.isEmpty()) {
+            lines << info.description;
+        }
+    }
+    lines << QDir::toNativeSeparators(row.repo);
+    return lines.join('\n');
 }
 
 void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 icon) {
@@ -226,6 +249,7 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 
         statusIcon = updateAvailable ? Icons::STATUS_UPDATE : Icons::STATUS_UP_TO_DATE;
     }
 
+    mTable.cellWidget(index, PluginColumn)->setToolTip(describe(row));
     mTable.item(index, InstalledColumn)->setText(plugin.isInstalled() ? plugin.version : "-");
     mTable.item(index, LatestColumn)->setText(latest.isEmpty() ? "-" : latest);
     mTable.item(index, StatusColumn)->setText(status);
@@ -352,4 +376,5 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
     }
     row.note.clear();
     updateRow(index);
+    loadDuplicate();
 }

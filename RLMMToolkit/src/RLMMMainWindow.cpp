@@ -89,10 +89,11 @@ void RLMMMainWindow::onReopenTriggered() {
 
 void RLMMMainWindow::onTabChanged() {
     const PluginInfo plugin = mPluginManager.plugin(mTabs.currentWidget());
-    const bool isPlugin = !plugin.name.isEmpty();
-    const QString name = isPlugin ? plugin.name : APP_NAME;
+    const bool isPlugin = !plugin.id.isEmpty();
+    const QString name = isPlugin ? plugin.title : APP_NAME;
     const QString version = isPlugin ? plugin.version : QString(VERSION_APP);
 
     mStatusLabel->setText(QString("%1 %2").arg(name, version).trimmed());
     mReadmeAction->setEnabled(!plugin.readme.isEmpty());
+    mPluginManager.tabOpened(mTabs.currentWidget());
 }

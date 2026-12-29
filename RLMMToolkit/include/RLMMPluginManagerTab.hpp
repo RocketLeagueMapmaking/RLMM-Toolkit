@@ -42,6 +42,8 @@ private:
     void addRow(const QString& repo);
     void updateRow(int index, const QString& message = {}, Icons16 icon = Icons16::None);
     void loadPlugin(Row& row);
+    void loadDuplicate();
+    QString describe(const Row& row) const;
 
     void checkAll();
     void check(int index);

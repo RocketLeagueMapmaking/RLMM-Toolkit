@@ -1,5 +1,7 @@
 #include "icons.hpp"
+#include "OutputLog.hpp"
 
+#include <QFile>
 #include <QIconEngine>
 #include <QPainter>
 #include <QPixmap>
@@ -44,6 +46,19 @@ private:
 
 QIcon themeIcon(Icons16 id) {
     QIcon icon(iconPath(id));
+    icon.setIsMask(true);
+    return icon;
+}
+
+QIcon themeIcon(const QString& name) {
+    const QString path = ":/qlementine/icons/16/" + name + ".svg";
+    if (name.isEmpty() || !QFile::exists(path)) {
+        if (!name.isEmpty()) {
+            qCWarning(toolkitLog).noquote() << "There is no icon" << name;
+        }
+        return {};
+    }
+    QIcon icon(path);
     icon.setIsMask(true);
     return icon;
 }

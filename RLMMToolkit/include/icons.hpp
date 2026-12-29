@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QIcon>
+#include <QString>
 #include <QWidget>
 
 #include <oclero/qlementine/icons/Icons16.hpp>
@@ -45,6 +46,9 @@ inline constexpr Icons16 STATUS_PROBLEM = Icons16::Misc_Warning;
 //   QIcon icon(":/qlementine/icons/16/action/trash.svg");
 //   icon.setIsMask(true);
 QIcon themeIcon(Icons16 id);
+
+// By the name in the browser, such as "action/trash". For plugins, which name theirs in the manifest.
+QIcon themeIcon(const QString& name);
 
 // The icon in one color, or unchanged if it is not a mask
 QIcon tintedIcon(const QIcon& icon, const QColor& color);
