@@ -177,14 +177,7 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     const int index = int(mRows.size());
     mTable.insertRow(index);
 
-    QString text = repo;
-    QString url = "https://github.com/" + repo;
-    if (PluginInstaller::isLocal(repo)) {
-        const QFileInfo file(repo);
-        text = file.fileName();
-        url = QUrl::fromLocalFile(file.path()).toString(QUrl::FullyEncoded);
-    }
-    auto* link = new QLabel(QString("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped()));
+    auto* link = new QLabel();
     link->setOpenExternalLinks(true);
     link->setContentsMargins(6, 0, 6, 0);
     mTable.setCellWidget(index, PluginColumn, link);
@@ -206,6 +199,21 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
 
     mRows.append(row);
     updateRow(index);
+}
+
+// The plugin's title is only known while it is loaded. Until then, this shows where it comes from.
+QString RLMMPluginManagerTab::createLink(const Row& row) const {
+    QString text = row.repo;
+    QString url = "https://github.com/" + row.repo;
+    if (PluginInstaller::isLocal(row.repo)) {
+        const QFileInfo file(row.repo);
+        text = file.fileName();
+        url = QUrl::fromLocalFile(file.path()).toString(QUrl::FullyEncoded);
+    }
+    if (!row.loadedFrom.isEmpty()) {
+        text = mPluginManager.plugin(row.loadedFrom).title;
+    }
+    return QString("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped());
 }
 
 // What is known about a plugin, for its tooltip
@@ -249,7 +257,9 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 
         statusIcon = updateAvailable ? Icons::STATUS_UPDATE : Icons::STATUS_UP_TO_DATE;
     }
 
-    mTable.cellWidget(index, PluginColumn)->setToolTip(describe(row));
+    auto* link = static_cast<QLabel*>(mTable.cellWidget(index, PluginColumn));
+    link->setText(createLink(row));
+    link->setToolTip(describe(row));
     mTable.item(index, InstalledColumn)->setText(plugin.isInstalled() ? plugin.version : "-");
     mTable.item(index, LatestColumn)->setText(latest.isEmpty() ? "-" : latest);
     mTable.item(index, StatusColumn)->setText(status);

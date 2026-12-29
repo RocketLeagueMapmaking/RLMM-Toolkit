@@ -43,6 +43,7 @@ private:
     void updateRow(int index, const QString& message = {}, Icons16 icon = Icons16::None);
     void loadPlugin(Row& row);
     void loadDuplicate();
+    QString createLink(const Row& row) const;
     QString describe(const Row& row) const;
 
     void checkAll();
