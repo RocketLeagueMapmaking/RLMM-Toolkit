@@ -27,7 +27,7 @@ jobs:
       - name: Extract version
         id: ver
         shell: bash
-        run: |
+        run: | 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "version=${{ inputs.version }}" >> $GITHUB_OUTPUT
           else

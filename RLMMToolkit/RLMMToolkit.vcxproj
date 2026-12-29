@@ -110,9 +110,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="src\RTQSplash.cpp" />
-    <ClCompile Include="src\RTQWidgets.cpp" />
-    <ClCompile Include="src\RTQMainWindow.cpp" />
+    <ClCompile Include="src\RLMMHomeTab.cpp" />
+    <ClCompile Include="src\PluginManager.cpp" />
+    <ClCompile Include="src\RLMMSplash.cpp" />
+    <ClCompile Include="src\RLMMWidgets.cpp" />
+    <ClCompile Include="src\RLMMMainWindow.cpp" />
     <ClCompile Include="src\Updater.cpp" />
     <ClCompile Include="src\utils.cpp" />
   </ItemGroup>
@@ -120,7 +122,7 @@
     <QtRcc Include="resources.qrc" />
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="include\RTQMainWindow.h" />
+    <QtMoc Include="include\RLMMMainWindow.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="app.rc" />
@@ -128,10 +130,13 @@
   <ItemGroup>
     <ClInclude Include="include\consts.h" />
     <ClInclude Include="include\filepaths.h" />
+    <QtMoc Include="include\RLMMHomeTab.h" />
     <QtMoc Include="include\Updater.h" />
+    <QtMoc Include="include\PluginManager.h" />
+    <ClInclude Include="include\RLMMInterface.h" />
     <ClInclude Include="include\utils.h" />
-    <QtMoc Include="include\RTQWidgets.h" />
-    <QtMoc Include="include\RTQSplash.h" />
+    <QtMoc Include="include\RLMMWidgets.h" />
+    <QtMoc Include="include\RLMMSplash.h" />
     <ClInclude Include="include\version.h" />
   </ItemGroup>
   <ItemGroup>

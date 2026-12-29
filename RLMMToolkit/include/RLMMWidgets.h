@@ -4,11 +4,11 @@
 #include <QFrame>
 #include <QTabWidget>
 
-class RTQTabWidget : public QTabWidget {
+class RLMMTabWidget : public QTabWidget {
 Q_OBJECT
 
 public:
-	RTQTabWidget(QWidget* parent = nullptr);
+	RLMMTabWidget(QWidget* parent = nullptr);
 
 private slots:
 private:

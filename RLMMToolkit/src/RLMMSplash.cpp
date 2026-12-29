@@ -1,4 +1,4 @@
-#include "RTQSplash.h"
+#include "RLMMSplash.h"
 
 #include <thread>
 
@@ -14,7 +14,7 @@
 #include "version.h"
 
 
-RTQSplash::RTQSplash(QApplication& app, Updater& updater) :
+RLMMSplash::RLMMSplash(QApplication& app, Updater& updater) :
     mApp(app),
     mUpdater(updater),
     QSplashScreen(QPixmap(PATH_SPLASH))
@@ -24,19 +24,19 @@ RTQSplash::RTQSplash(QApplication& app, Updater& updater) :
     QString family = QFontDatabase::applicationFontFamilies(fontId).first();
     mConfigFont = QFont(family, 24);
 
-    enqueueTask("Initializing...", [this](RTQInitTask& t) {return initialize(t);});
-    enqueueTask("Checking for updates...", [this](RTQInitTask& t) {return checkForUpdates(t);});
+    enqueueTask("Initializing...", [this](RLMMInitTask& t) {return initialize(t);});
+    enqueueTask("Checking for updates...", [this](RLMMInitTask& t) {return checkForUpdates(t);});
 
     showMessage(VERSION_APP, Qt::AlignTop | Qt::AlignLeft, Qt::white);
 }
 
-RTQSplash::~RTQSplash() {}
+RLMMSplash::~RLMMSplash() {}
 
-void RTQSplash::enqueueTask(const QString& message, std::function<void(RTQInitTask&)> func) {
-    mInitTasks.enqueue(new RTQInitTask(message, std::move(func), this));
+void RLMMSplash::enqueueTask(const QString& message, std::function<void(RLMMInitTask&)> func) {
+    mInitTasks.enqueue(new RLMMInitTask(message, std::move(func), this));
 }
 
-void RTQSplash::drawContents(QPainter* painter) {
+void RLMMSplash::drawContents(QPainter* painter) {
     QSplashScreen::drawContents(painter);
 
     // Logo
@@ -51,16 +51,16 @@ void RTQSplash::drawContents(QPainter* painter) {
     painter->drawText(rect().adjusted(8, 8, -8, -8), Qt::AlignBottom | Qt::AlignCenter, VERSION_APP);
 }
 
-bool RTQSplash::run() {
+bool RLMMSplash::run() {
     qDebug() << "RUN: entered, queue size:" << mInitTasks.size();
     while (!mInitTasks.isEmpty()) {
-        RTQInitTask* currentTask = mInitTasks.dequeue();
+        RLMMInitTask* currentTask = mInitTasks.dequeue();
         showMessage(currentTask->message, Qt::AlignBottom | Qt::AlignRight, Qt::white);
         mApp.processEvents();
 
         bool done = false;
         bool success = false;
-        connect(currentTask, &RTQInitTask::finished, this, [&](bool ok) {
+        connect(currentTask, &RLMMInitTask::finished, this, [&](bool ok) {
             qDebug() << "RUN: finished signal received:" << ok;
             success = ok;
             done = true;
@@ -81,17 +81,17 @@ bool RTQSplash::run() {
     return true;
 }
 
-RTQInitTask::RTQInitTask(const QString& message, std::function<void(RTQInitTask&)> func, QObject* parent) :
+RLMMInitTask::RLMMInitTask(const QString& message, std::function<void(RLMMInitTask&)> func, QObject* parent) :
     QObject(parent), message(message), mFunc(std::move(func)) {
 
 }
 
-void RTQSplash::initialize(RTQInitTask& task) {
+void RLMMSplash::initialize(RLMMInitTask& task) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     task.complete(true);
 }
 
-void RTQSplash::checkForUpdates(RTQInitTask& task) {
+void RLMMSplash::checkForUpdates(RLMMInitTask& task) {
     connect(&mUpdater, &Updater::updateAvailable, &task,
         [this, &task](const QString& v, const QUrl& u, const QByteArray& s) {
             onUpdateAvailable(task, v, u, s);
@@ -104,7 +104,7 @@ void RTQSplash::checkForUpdates(RTQInitTask& task) {
     mUpdater.checkForUpdate(QUrl(VERSION_URL));
 }
 
-void RTQSplash::onUpdateAvailable(RTQInitTask& task, const QString& ver, const QUrl& url, const QByteArray& sha) {
+void RLMMSplash::onUpdateAvailable(RLMMInitTask& task, const QString& ver, const QUrl& url, const QByteArray& sha) {
     QMessageBox msgBox(this);
     msgBox.setIcon(QMessageBox::NoIcon);
     msgBox.setWindowTitle("Update Available");
@@ -120,13 +120,13 @@ void RTQSplash::onUpdateAvailable(RTQInitTask& task, const QString& ver, const Q
     task.complete(true);
 }
 
-void RTQSplash::onUpToDate(RTQInitTask& task) {
+void RLMMSplash::onUpToDate(RLMMInitTask& task) {
     showMessage("Up to date", Qt::AlignBottom | Qt::AlignRight, Qt::white);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     task.complete(true);
 }
 
-void RTQSplash::onUpdateFailed(RTQInitTask& task, const QString& err) {
+void RLMMSplash::onUpdateFailed(RLMMInitTask& task, const QString& err) {
     qWarning() << "Update check failed:" << err;
     showMessage("Update failed, see log", Qt::AlignBottom | Qt::AlignRight, Qt::white);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));

@@ -3,13 +3,12 @@
 #include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QSplashScreen>
-#include <QMessageBox>
 
 #include <chrono>
 #include <thread>
 
-#include "RTQMainWindow.h"
-#include "RTQSplash.h"
+#include "RLMMMainWindow.h"
+#include "RLMMSplash.h"
 #include "Updater.h"
 
 int main(int argc, char* argv[])
@@ -18,8 +17,8 @@ int main(int argc, char* argv[])
     QNetworkAccessManager nam;
 
     Updater updater(nam);
-    RTQSplash splash(app, updater);
-    RTQMainWindow window(nullptr);
+    RLMMSplash splash(app, updater);
+    RLMMMainWindow window(nullptr);
 
     splash.show();
     splash.run();

@@ -26,19 +26,25 @@
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\RTQMainWindow.cpp">
+    <ClCompile Include="src\RLMMMainWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\RTQWidgets.cpp">
+    <ClCompile Include="src\RLMMWidgets.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\RTQSplash.cpp">
+    <ClCompile Include="src\RLMMSplash.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\utils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Updater.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PluginManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RLMMHomeTab.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -48,16 +54,22 @@
     </QtRcc>
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="include\RTQMainWindow.h">
+    <QtMoc Include="include\RLMMMainWindow.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RTQSplash.h">
+    <QtMoc Include="include\RLMMSplash.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RTQWidgets.h">
+    <QtMoc Include="include\RLMMWidgets.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="include\Updater.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="include\PluginManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="include\RLMMHomeTab.h">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>
@@ -77,6 +89,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\utils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\RLMMInterface.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
