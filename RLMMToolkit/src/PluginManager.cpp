@@ -1,5 +1,5 @@
-#include "PluginManager.h"
-#include "RLMMInterface.h"
+#include "PluginManager.hpp"
+#include "RLMMInterface.hpp"
 
 #include <QDir>
 #include <QPluginLoader>

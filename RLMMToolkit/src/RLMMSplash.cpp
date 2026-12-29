@@ -1,4 +1,4 @@
-#include "RLMMSplash.h"
+#include "RLMMSplash.hpp"
 
 #include <thread>
 
@@ -10,8 +10,8 @@
 #include <QAbstractButton>
 #include <QPushButton>
 
-#include "filepaths.h"
-#include "version.h"
+#include "filepaths.hpp"
+#include "version.hpp"
 
 
 RLMMSplash::RLMMSplash(QApplication& app, Updater& updater) :

@@ -10,7 +10,7 @@
 
 #include <functional>
 
-#include "Updater.h"
+#include "Updater.hpp"
 
 class RLMMInitTask : public QObject {
     Q_OBJECT

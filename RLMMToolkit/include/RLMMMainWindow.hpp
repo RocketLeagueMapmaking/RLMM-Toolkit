@@ -4,9 +4,9 @@
 #include <QNetworkAccessManager>
 #include <QTabWidget>
 
-#include "PluginManager.h"
-#include "RLMMHomeTab.h"
-#include "RLMMPluginManagerTab.h"
+#include "PluginManager.hpp"
+#include "RLMMHomeTab.hpp"
+#include "RLMMPluginManagerTab.hpp"
 
 class RLMMMainWindow : public QMainWindow {
 Q_OBJECT

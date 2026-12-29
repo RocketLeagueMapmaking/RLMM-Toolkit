@@ -7,9 +7,9 @@
 #include <chrono>
 #include <thread>
 
-#include "RLMMMainWindow.h"
-#include "RLMMSplash.h"
-#include "Updater.h"
+#include "RLMMMainWindow.hpp"
+#include "RLMMSplash.hpp"
+#include "Updater.hpp"
 
 int main(int argc, char* argv[])
 {

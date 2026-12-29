@@ -7,7 +7,7 @@
 #include <QString>
 #include <QUrl>
 
-#include "version.h"
+#include "version.hpp"
 
 class Updater : public QObject {
 	Q_OBJECT

@@ -1,4 +1,4 @@
-#include "RLMMPluginManagerTab.h"
+#include "RLMMPluginManagerTab.hpp"
 
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -7,7 +7,7 @@
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
-#include "PluginManager.h"
+#include "PluginManager.hpp"
 
 namespace {
 

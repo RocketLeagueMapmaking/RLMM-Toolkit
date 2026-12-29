@@ -7,7 +7,7 @@
 #include <QTableWidget>
 #include <QWidget>
 
-#include "PluginInstaller.h"
+#include "PluginInstaller.hpp"
 
 class PluginManager;
 

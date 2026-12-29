@@ -125,24 +125,24 @@
     <QtRcc Include="resources.qrc" />
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="include\RLMMMainWindow.h" />
+    <QtMoc Include="include\RLMMMainWindow.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="app.rc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\consts.h" />
-    <ClInclude Include="include\filepaths.h" />
-    <QtMoc Include="include\RLMMHomeTab.h" />
-    <QtMoc Include="include\Updater.h" />
-    <QtMoc Include="include\RLMMPluginManagerTab.h" />
-    <QtMoc Include="include\PluginInstaller.h" />
-    <QtMoc Include="include\PluginManager.h" />
-    <ClInclude Include="include\RLMMInterface.h" />
-    <ClInclude Include="include\utils.h" />
-    <QtMoc Include="include\RLMMWidgets.h" />
-    <QtMoc Include="include\RLMMSplash.h" />
-    <ClInclude Include="include\version.h" />
+    <ClInclude Include="include\consts.hpp" />
+    <ClInclude Include="include\filepaths.hpp" />
+    <QtMoc Include="include\RLMMHomeTab.hpp" />
+    <QtMoc Include="include\Updater.hpp" />
+    <QtMoc Include="include\RLMMPluginManagerTab.hpp" />
+    <QtMoc Include="include\PluginInstaller.hpp" />
+    <QtMoc Include="include\PluginManager.hpp" />
+    <ClInclude Include="include\RLMMInterface.hpp" />
+    <ClInclude Include="include\utils.hpp" />
+    <QtMoc Include="include\RLMMWidgets.hpp" />
+    <QtMoc Include="include\RLMMSplash.hpp" />
+    <ClInclude Include="include\version.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RLMMUpdater\RLMMUpdater.vcxproj">

@@ -63,28 +63,28 @@
     </QtRcc>
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="include\RLMMMainWindow.h">
+    <QtMoc Include="include\RLMMMainWindow.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RLMMSplash.h">
+    <QtMoc Include="include\RLMMSplash.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RLMMWidgets.h">
+    <QtMoc Include="include\RLMMWidgets.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\Updater.h">
+    <QtMoc Include="include\Updater.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\PluginManager.h">
+    <QtMoc Include="include\PluginManager.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\PluginInstaller.h">
+    <QtMoc Include="include\PluginInstaller.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RLMMPluginManagerTab.h">
+    <QtMoc Include="include\RLMMPluginManagerTab.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="include\RLMMHomeTab.h">
+    <QtMoc Include="include\RLMMHomeTab.hpp">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>
@@ -94,19 +94,19 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\filepaths.h">
+    <ClInclude Include="include\filepaths.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\consts.h">
+    <ClInclude Include="include\consts.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\version.h">
+    <ClInclude Include="include\version.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\utils.h">
+    <ClInclude Include="include\utils.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\RLMMInterface.h">
+    <ClInclude Include="include\RLMMInterface.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

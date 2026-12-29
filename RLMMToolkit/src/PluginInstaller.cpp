@@ -1,4 +1,4 @@
-#include "PluginInstaller.h"
+#include "PluginInstaller.hpp"
 
 #include <QCryptographicHash>
 #include <QFile>

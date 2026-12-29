@@ -1,4 +1,4 @@
-#include "Updater.h"
+#include "Updater.hpp"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>

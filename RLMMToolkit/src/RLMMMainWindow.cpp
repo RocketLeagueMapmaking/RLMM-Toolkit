@@ -2,7 +2,7 @@
 #include <QLabel>
 #include <QCoreApplication>
 
-#include "RLMMMainWindow.h"
+#include "RLMMMainWindow.hpp"
 
 RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, QWidget* parent) :
     QMainWindow(parent),
