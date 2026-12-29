@@ -19,10 +19,16 @@ public:
     RLMMMainWindow(QNetworkAccessManager& networkManager, const OutputLog& log, QWidget* parent = nullptr);
     ~RLMMMainWindow();
 
+    // Whether it was closed to open the toolkit again, which is up to main()
+    bool isReopening() const { return mReopening; }
+
 private:
     void createMenus();
     void onTabChanged();
     void onViewLogTriggered();
+    void onReopenTriggered();
+
+    bool mReopening = false;
 
     const OutputLog& mLog;
     RLMMLogWindow* mLogWindow = nullptr;    // Created when it is opened for the first time

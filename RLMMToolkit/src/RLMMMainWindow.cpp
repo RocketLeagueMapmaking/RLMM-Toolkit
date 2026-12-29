@@ -53,6 +53,7 @@ void RLMMMainWindow::createMenus() {
     QMenu* file = menuBar()->addMenu("&File");
     connect(file->addAction(themeIcon(Icons::LOG), "View &Log"), &QAction::triggered, this, &RLMMMainWindow::onViewLogTriggered);
     file->addSeparator();
+    connect(file->addAction(themeIcon(Icons::REOPEN), "&Reopen"), &QAction::triggered, this, &RLMMMainWindow::onReopenTriggered);
     connect(file->addAction(themeIcon(Icons::EXIT), "E&xit"), &QAction::triggered, this, &QWidget::close);
 
     QMenu* preferences = menuBar()->addMenu("&Preferences");
@@ -79,6 +80,11 @@ void RLMMMainWindow::onViewLogTriggered() {
     mLogWindow->show();
     mLogWindow->raise();
     mLogWindow->activateWindow();
+}
+
+void RLMMMainWindow::onReopenTriggered() {
+    qCInfo(toolkitLog) << "Reopening";
+    mReopening = close();
 }
 
 void RLMMMainWindow::onTabChanged() {
