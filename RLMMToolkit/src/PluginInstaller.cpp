@@ -226,10 +226,10 @@ void PluginInstaller::explainNotFound(const QString& repo) {
 
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (status == 404) {
-            emit failed(repo, "This repository does not exist, or it is private");
+            emit failed(repo, "Repo incorrect or private");
         }
         else if (reply->error() == QNetworkReply::NoError) {
-            emit failed(repo, "This repository has no release yet");
+            emit failed(repo, "Repo has no releases");
         }
         else {
             emit failed(repo, "No release was found");

@@ -28,7 +28,7 @@ struct RLMMTheme {
     QColor text;
     QColor placeholder;
     QColor line;            // Below text fields
-    QColor accent;          // The line of the current text field, and links
+    QColor accent;          // Links, the line of the current text field, and the edge of selected rows
     int shadow;             // Opacity, up to 255
 };
 
@@ -56,6 +56,7 @@ const double CARD_ELEVATION = 1.5;
 const double BUTTON_ELEVATION = 1;
 const int BUTTON_EDGE = 6;               // Width of the darker tone on the left
 const int BUTTON_PADDING = 14;
+const int SELECTION_EDGE = 4;
 const int TITLE_PADDING = 7;
 const double TITLE_SCALE = 1.3;          // Compared to the font of the text
 const int FIELD_PADDING = 6;
@@ -336,6 +337,20 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
         }
         break;
 
+    case CE_ItemViewItem:
+        // A gray that links and buttons are still visible on, with a green edge
+        if (const auto* item = qstyleoption_cast<const QStyleOptionViewItem*>(option); item && (item->state & State_Selected)) {
+            QStyleOptionViewItem selected = *item;
+            selected.palette.setColor(QPalette::Highlight, mTheme.field);
+            selected.palette.setColor(QPalette::HighlightedText, mTheme.text);
+            QProxyStyle::drawControl(element, &selected, painter, widget);
+            if (item->index.column() == 0) {
+                painter->fillRect(QRect(item->rect.topLeft(), QSize(SELECTION_EDGE, item->rect.height())), mTheme.accent);
+            }
+            return;
+        }
+        break;
+
     case CE_ShapedFrame:
         if (isFramedView(widget)) {
             const QRect rect = option->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
@@ -476,6 +491,8 @@ int RLMMStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const
         return 0;
     case PM_HeaderMargin:
         return 6;
+    case PM_FocusFrameHMargin:
+        return 5;    // Items add 1, so that they line up with the titles
     case PM_DefaultFrameWidth:
         if (isFramedView(widget)) {
             return shadowMargins(CARD_ELEVATION).bottom();

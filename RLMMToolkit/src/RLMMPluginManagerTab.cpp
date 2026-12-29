@@ -1,5 +1,6 @@
 #include "RLMMPluginManagerTab.hpp"
 
+#include <QEvent>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -30,14 +31,7 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     mAddButton("Add", this),
     mCheckButton("Check for updates", this)
 {
-    mTable.setHorizontalHeaderLabels({ "Plugin", "Installed", "Latest", "Status", "", "" });
-    mTable.horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    mTable.horizontalHeader()->setSectionResizeMode(StatusColumn, QHeaderView::Stretch);
-    mTable.verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    mTable.verticalHeader()->hide();
-    mTable.setEditTriggers(QAbstractItemView::NoEditTriggers);
-    mTable.setSelectionMode(QAbstractItemView::NoSelection);
-    mTable.setFocusPolicy(Qt::NoFocus);
+    setUpTable();
 
     mCheckButton.setDefault(true);
     mRepoEdit.setPlaceholderText("Add a plugin: https://github.com/owner/name or the path of a DLL or zip file");
@@ -109,6 +103,43 @@ void RLMMPluginManagerTab::showEvent(QShowEvent* event) {
 
 // ---------- table ----------
 
+// All columns have a fixed width, except that the first one gets the rest of the table.
+void RLMMPluginManagerTab::setUpTable() {
+    mTable.setHorizontalHeaderLabels({ "Plugin", "Installed", "Latest", "Status", "", "" });
+    mTable.verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    mTable.verticalHeader()->hide();
+    mTable.setEditTriggers(QAbstractItemView::NoEditTriggers);
+    mTable.setSelectionBehavior(QAbstractItemView::SelectRows);
+    mTable.setSelectionMode(QAbstractItemView::SingleSelection);
+    mTable.setFocusPolicy(Qt::NoFocus);
+
+    QHeaderView* header = mTable.horizontalHeader();
+    header->setHighlightSections(false);    // Otherwise, the titles are bold while a row is selected
+    header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    header->setSectionResizeMode(QHeaderView::Fixed);
+    header->setSectionResizeMode(PluginColumn, QHeaderView::Stretch);
+
+    // Longer texts wrap. The versions of local plugins are a date and a time, which go below each other.
+    const QFontMetrics metrics = mTable.fontMetrics();
+    const int versionWidth = metrics.horizontalAdvance("0000-00-00") + 16;
+    header->resizeSection(InstalledColumn, versionWidth);
+    header->resizeSection(LatestColumn, versionWidth);
+    header->resizeSection(StatusColumn, metrics.horizontalAdvance("This repository has no release") + 16);
+
+    const int buttonWidth = QPushButton("Uninstall").sizeHint().width();    // The longest of the texts
+    header->resizeSection(InstallColumn, buttonWidth);
+    header->resizeSection(UninstallColumn, buttonWidth);
+}
+
+// The link and the buttons are widgets on top of the table, which does not notice clicks on them.
+bool RLMMPluginManagerTab::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonPress) {
+        const auto* widget = static_cast<QWidget*>(watched);
+        mTable.selectRow(mTable.indexAt(widget->geometry().center()).row());
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
 int RLMMPluginManagerTab::indexOf(const QString& repo) const {
     for (int i = 0; i < mRows.size(); ++i) {
         if (mRows[i].repo.compare(repo, Qt::CaseInsensitive) == 0) {
@@ -144,6 +175,9 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     row.uninstall = new QPushButton("Uninstall");
     mTable.setCellWidget(index, InstallColumn, row.install);
     mTable.setCellWidget(index, UninstallColumn, row.uninstall);
+    for (QWidget* widget : std::initializer_list<QWidget*>{ link, row.install, row.uninstall }) {
+        widget->installEventFilter(this);
+    }
     connect(row.install, &QPushButton::clicked, this, [this, repo]() { onInstallClicked(repo); });
     connect(row.uninstall, &QPushButton::clicked, this, [this, repo]() { onUninstallClicked(repo); });
 

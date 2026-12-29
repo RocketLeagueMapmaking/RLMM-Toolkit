@@ -23,6 +23,7 @@ public:
 
 protected:
     void showEvent(QShowEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     struct Row {
@@ -35,6 +36,7 @@ private:
     };
 
     int indexOf(const QString& repo) const;
+    void setUpTable();
     void addRow(const QString& repo);
     void updateRow(int index, const QString& message = {});
     void loadPlugin(Row& row);
