@@ -44,6 +44,15 @@
     <ClCompile Include="src\PluginManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\PluginInstaller.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RLMMPluginManagerTab.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\RLMMUpdater\miniz.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\RLMMHomeTab.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -67,6 +76,12 @@
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="include\PluginManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="include\PluginInstaller.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="include\RLMMPluginManagerTab.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="include\RLMMHomeTab.h">

@@ -69,14 +69,14 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile />
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_APP="$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile />
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)..\RLMMUpdater</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_APP="$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
@@ -111,7 +111,10 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\RLMMHomeTab.cpp" />
+    <ClCompile Include="src\RLMMPluginManagerTab.cpp" />
+    <ClCompile Include="src\PluginInstaller.cpp" />
     <ClCompile Include="src\PluginManager.cpp" />
+    <ClCompile Include="..\RLMMUpdater\miniz.c" />
     <ClCompile Include="src\RLMMSplash.cpp" />
     <ClCompile Include="src\RLMMWidgets.cpp" />
     <ClCompile Include="src\RLMMMainWindow.cpp" />
@@ -132,6 +135,8 @@
     <ClInclude Include="include\filepaths.h" />
     <QtMoc Include="include\RLMMHomeTab.h" />
     <QtMoc Include="include\Updater.h" />
+    <QtMoc Include="include\RLMMPluginManagerTab.h" />
+    <QtMoc Include="include\PluginInstaller.h" />
     <QtMoc Include="include\PluginManager.h" />
     <ClInclude Include="include\RLMMInterface.h" />
     <ClInclude Include="include\utils.h" />

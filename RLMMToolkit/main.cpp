@@ -18,7 +18,7 @@ int main(int argc, char* argv[])
 
     Updater updater(nam);
     RLMMSplash splash(app, updater);
-    RLMMMainWindow window(nullptr);
+    RLMMMainWindow window(nam);
 
     splash.show();
     splash.run();
