@@ -15,45 +15,45 @@ class RLMMPluginManagerTab : public QWidget
 {
 Q_OBJECT
 public:
-	RLMMPluginManagerTab(PluginManager& pluginManager, QNetworkAccessManager& networkManager, QWidget* parent = nullptr);
+    RLMMPluginManagerTab(PluginManager& pluginManager, QNetworkAccessManager& networkManager, QWidget* parent = nullptr);
 
-	QString name() const;
+    QString name() const;
 
-	void loadInstalledPlugins();
+    void loadInstalledPlugins();
 
 protected:
-	void showEvent(QShowEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
-	struct Row {
-		QString repo;
-		QPushButton* install = nullptr;
-		QPushButton* uninstall = nullptr;
-		bool busy = false;
-		bool loaded = false;    // Stays true until the toolkit is restarted
-		QString note;           // Shown instead of the usual status
-	};
+    struct Row {
+        QString repo;
+        QPushButton* install = nullptr;
+        QPushButton* uninstall = nullptr;
+        bool busy = false;
+        bool loaded = false;    // Stays true until the toolkit is restarted
+        QString note;           // Shown instead of the usual status
+    };
 
-	int indexOf(const QString& repo) const;
-	void addRow(const QString& repo);
-	void updateRow(int index, const QString& message = {});
-	void loadPlugin(Row& row);
+    int indexOf(const QString& repo) const;
+    void addRow(const QString& repo);
+    void updateRow(int index, const QString& message = {});
+    void loadPlugin(Row& row);
 
-	void checkAll();
-	void check(int index);
-	void onAddClicked();
-	void onInstallClicked(const QString& repo);
-	void onUninstallClicked(const QString& repo);
-	void onInstalled(const QString& repo);
+    void checkAll();
+    void check(int index);
+    void onAddClicked();
+    void onInstallClicked(const QString& repo);
+    void onUninstallClicked(const QString& repo);
+    void onInstalled(const QString& repo);
 
-	PluginManager& mPluginManager;
-	PluginInstaller mInstaller;
+    PluginManager& mPluginManager;
+    PluginInstaller mInstaller;
 
-	QTableWidget mTable;
-	QLineEdit mRepoEdit;
-	QPushButton mAddButton;
-	QPushButton mCheckButton;
+    QTableWidget mTable;
+    QLineEdit mRepoEdit;
+    QPushButton mAddButton;
+    QPushButton mCheckButton;
 
-	QList<Row> mRows;       // In the order of the table
-	bool mChecked = false;
+    QList<Row> mRows;       // In the order of the table
+    bool mChecked = false;
 };

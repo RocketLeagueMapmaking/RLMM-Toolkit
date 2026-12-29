@@ -8,10 +8,10 @@ class RLMMHomeTab : public QWidget
 {
 Q_OBJECT
 public:
-	explicit RLMMHomeTab(QWidget* parent = nullptr);
+    explicit RLMMHomeTab(QWidget* parent = nullptr);
 
-	QString name() const;
+    QString name() const;
 
 private:
-	QLabel mLabel;
+    QLabel mLabel;
 };
