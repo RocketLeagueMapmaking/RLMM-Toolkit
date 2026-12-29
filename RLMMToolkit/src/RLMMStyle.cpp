@@ -3,6 +3,7 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
+#include <QFontDatabase>
 #include <QLabel>
 #include <QPainter>
 #include <QPalette>
@@ -10,6 +11,7 @@
 #include <QStyleOption>
 #include <QtMath>
 
+#include "filepaths.hpp"
 #include "settings.hpp"
 
 // What differs between the light and the dark theme
@@ -55,6 +57,7 @@ const double BUTTON_ELEVATION = 1;
 const int BUTTON_EDGE = 6;               // Width of the darker tone on the left
 const int BUTTON_PADDING = 14;
 const int TITLE_PADDING = 7;
+const double TITLE_SCALE = 1.3;          // Compared to the font of the text
 const int FIELD_PADDING = 6;
 
 // A widget cannot paint outside of itself, so its shadow takes up some of its own space.
@@ -124,10 +127,24 @@ void drawField(const QRect& rect, bool focused, const RLMMTheme& theme, QPainter
     painter->fillRect(rect.adjusted(0, rect.height() - line, 0, 0), focused ? theme.accent : theme.line);
 }
 
+// The titles of cards are in the font of the splash screen.
+QFont titleFont(const QWidget* widget) {
+    static const QString family = QFontDatabase::applicationFontFamilies(QFontDatabase::addApplicationFont(PATH_FONT_CONFIG)).value(0);
+
+    QFont font = widget ? widget->font() : QApplication::font();
+    if (!family.isEmpty()) {
+        font.setFamilies({ family });
+    }
+    if (font.pointSizeF() > 0) {
+        font.setPointSizeF(TITLE_SCALE * font.pointSizeF());
+    }
+    return font;
+}
+
 // Cards without a title have no title bar.
-int titleHeight(const QStyleOptionGroupBox& box) {
+int titleHeight(const QStyleOptionGroupBox& box, const QWidget* widget) {
     const bool hasTitle = !box.text.isEmpty() || (box.subControls & QStyle::SC_GroupBoxCheckBox);
-    return hasTitle ? box.fontMetrics.height() + 2 * TITLE_PADDING : 0;
+    return hasTitle ? QFontMetrics(titleFont(widget)).height() + 2 * TITLE_PADDING : 0;
 }
 
 bool isFlat(const QStyleOptionGroupBox& box) {
@@ -358,9 +375,10 @@ void RLMMStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
     const QRect card = box->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
     drawShadow(painter, mTheme, card, CARD_ELEVATION);
     painter->fillRect(card, mTheme.card);
-    painter->fillRect(QRect(card.topLeft(), QSize(card.width(), titleHeight(*box))), BLACK);
+    painter->fillRect(QRect(card.topLeft(), QSize(card.width(), titleHeight(*box, widget))), BLACK);
 
     painter->save();
+    painter->setFont(titleFont(widget));
     painter->setPen(box->state & State_Enabled ? WHITE : MEDIUM_GRAY);
     painter->drawText(subControlRect(CC_GroupBox, box, SC_GroupBoxLabel, widget),
         Qt::AlignVCenter | Qt::AlignLeft | Qt::TextShowMnemonic, box->text);
@@ -407,7 +425,7 @@ QRect RLMMStyle::subControlRect(ComplexControl control, const QStyleOptionComple
     }
 
     const QRect card = box->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
-    const QRect title(card.left() + 2 * TITLE_PADDING, card.top(), card.width() - 4 * TITLE_PADDING, titleHeight(*box));
+    const QRect title(card.left() + 2 * TITLE_PADDING, card.top(), card.width() - 4 * TITLE_PADDING, titleHeight(*box, widget));
     const int checkSize = box->subControls & SC_GroupBoxCheckBox ? proxy()->pixelMetric(PM_IndicatorWidth, box, widget) : 0;
 
     switch (subControl) {
@@ -433,7 +451,11 @@ QSize RLMMStyle::sizeFromContents(ContentsType type, const QStyleOption* option,
     case CT_ComboBox:
         return QProxyStyle::sizeFromContents(type, option, size, widget) + QSize(3 * FIELD_PADDING, FIELD_PADDING);
     case CT_GroupBox:
-        return size + QSize(4 * TITLE_PADDING, 0) + shadowSize(CARD_ELEVATION);
+        if (const auto* box = qstyleoption_cast<const QStyleOptionGroupBox*>(option)) {
+            const int titleWidth = QFontMetrics(titleFont(widget)).horizontalAdvance(box->text);
+            return QSize(qMax(size.width(), titleWidth), size.height()) + QSize(4 * TITLE_PADDING, 0) + shadowSize(CARD_ELEVATION);
+        }
+        return QProxyStyle::sizeFromContents(type, option, size, widget);
     default:
         return QProxyStyle::sizeFromContents(type, option, size, widget);
     }
