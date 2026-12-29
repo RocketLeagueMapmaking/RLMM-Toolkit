@@ -1,55 +1,135 @@
 #include "RLMMHomeTab.hpp"
 
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QGridLayout>
 #include <QVBoxLayout>
+
+#include "settings.hpp"
 
 namespace {
 
+// Can have HTML in it, such as <p>, <b> and <a href="...">
+const char* const INTRODUCTION = R"(
+<p>The introduction goes here.</p>
+)";
+
 struct HomeLink {
-    const char* title;
-    const char* url;          // Shown as plain text while this is empty
-    const char* description;
+    const char* label;    // In front of the link, can be empty
+    const char* text;
+    const char* url;
 };
 
-// TODO: replace the placeholders
-const HomeLink HOME_LINKS[] = {
-    { "Placeholder link 1", "", "Placeholder description" },
-    { "Placeholder link 2", "", "Placeholder description" },
-    { "Placeholder link 3", "", "Placeholder description" },
-    { "Placeholder link 4", "", "Placeholder description" },
+const HomeLink LINKS[] = {
+    { "Discord: ", "https://discord.gg/PWu3ZWa", "https://discord.gg/PWu3ZWa" },
+    { "", "RocketLeagueMapmaking.com", "https://rocketleaguemapmaking.com" },
+    { "", "https://github.com/RocketLeagueMapmaking", "https://github.com/RocketLeagueMapmaking" },
 };
 
-QString linkHtml(const HomeLink& link) {
-    const QString title = QString(link.title).toHtmlEscaped();
-    const QString url = QString(link.url).toHtmlEscaped();
-    const QString heading = url.isEmpty() ? title : QString("<a href=\"%1\">%2</a>").arg(url, title);
-    return QString("<b>%1</b><br>%2").arg(heading, QString(link.description).toHtmlEscaped());
+QLabel* createText(const QString& html) {
+    auto* label = new QLabel(html);
+    label->setTextFormat(Qt::RichText);
+    label->setOpenExternalLinks(true);
+    label->setWordWrap(true);
+    return label;
+}
+
+// The folder of the game that a file or folder is in, or an empty string.
+QString findRocketLeague(const QString& path) {
+    if (!QDir::isAbsolutePath(path)) {
+        return {};
+    }
+    QDir folder = QFileInfo(path).isDir() ? QDir(path) : QFileInfo(path).dir();
+    do {
+        if (folder.exists("TAGame")) {
+            return folder.absolutePath();
+        }
+    } while (folder.cdUp());
+    return {};
 }
 
 }
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
-    QWidget(parent),
-    mLabel("Welcome to RLMMToolkit", this)
+    QWidget(parent)
 {
-    QFont font = mLabel.font();
-    font.setPointSize(font.pointSize() * 2);
-    mLabel.setFont(font);
-
     auto* layout = new QVBoxLayout(this);
-    layout->setSpacing(12);
-    layout->addWidget(&mLabel);
-
-    for (const HomeLink& link : HOME_LINKS) {
-        auto* label = new QLabel(linkHtml(link), this);
-        label->setTextFormat(Qt::RichText);
-        label->setOpenExternalLinks(true);
-        label->setWordWrap(true);
-        layout->addWidget(label);
-    }
-
+    layout->addWidget(createIntroduction());
+    layout->addWidget(createLinks());
+    layout->addWidget(createConnections());
     layout->addStretch();
 }
 
 QString RLMMHomeTab::name() const {
     return "Home";
+}
+
+QGroupBox* RLMMHomeTab::createIntroduction() {
+    auto* box = new QGroupBox("RLMM Toolkit");
+    auto* layout = new QVBoxLayout(box);
+    layout->addWidget(createText(INTRODUCTION));
+    return box;
+}
+
+QGroupBox* RLMMHomeTab::createLinks() {
+    auto* box = new QGroupBox("Links");
+    auto* layout = new QVBoxLayout(box);
+    for (const HomeLink& link : LINKS) {
+        layout->addWidget(createText(QString("%1<a href=\"%2\">%3</a>").arg(link.label, link.url, link.text)));
+    }
+    return box;
+}
+
+// ---------- connections ----------
+
+QGroupBox* RLMMHomeTab::createConnections() {
+    mPathEdit.setPlaceholderText("The folder where Rocket League is installed");
+    mBrowseButton.setText("Browse...");
+    mPathProblem.setWordWrap(true);
+    mPathProblem.hide();
+
+    auto* box = new QGroupBox("Connections");
+    auto* layout = new QGridLayout(box);
+    layout->addWidget(new QLabel("Rocket League File Path"), 0, 0);
+    layout->addWidget(&mPathEdit, 0, 1);
+    layout->addWidget(&mBrowseButton, 0, 2);
+    layout->addWidget(&mPathProblem, 1, 1, 1, 2);
+
+    const QString saved = toolkitSettings().value(SETTING_ROCKET_LEAGUE_PATH).toString();
+    mPathEdit.setText(QDir::toNativeSeparators(saved));
+    if (!saved.isEmpty() && findRocketLeague(saved).isEmpty()) {
+        mPathProblem.setText("Rocket League is not in this folder anymore.");
+        mPathProblem.show();
+    }
+
+    connect(&mPathEdit, &QLineEdit::editingFinished, this, [this]() { setRocketLeaguePath(mPathEdit.text()); });
+    connect(&mBrowseButton, &QPushButton::clicked, this, &RLMMHomeTab::onBrowseClicked);
+    return box;
+}
+
+void RLMMHomeTab::setRocketLeaguePath(const QString& path) {
+    // Explorer's "Copy as path" adds quotes
+    const QString entered = QDir::fromNativeSeparators(QString(path).remove('"').trimmed());
+    const QString folder = findRocketLeague(entered);
+
+    if (entered.isEmpty()) {
+        toolkitSettings().remove(SETTING_ROCKET_LEAGUE_PATH);
+    }
+    else if (!folder.isEmpty()) {
+        toolkitSettings().setValue(SETTING_ROCKET_LEAGUE_PATH, folder);
+        mPathEdit.setText(QDir::toNativeSeparators(folder));
+    }
+    else {
+        mPathEdit.setText(QDir::toNativeSeparators(entered));
+        mPathProblem.setText("Not saved. Rocket League is not in this folder, because it has no TAGame folder.");
+    }
+    mPathProblem.setVisible(!entered.isEmpty() && folder.isEmpty());
+}
+
+void RLMMHomeTab::onBrowseClicked() {
+    const QString folder = QFileDialog::getExistingDirectory(this, "Choose the Rocket League folder", mPathEdit.text());
+    if (!folder.isEmpty()) {
+        setRocketLeaguePath(folder);
+    }
 }

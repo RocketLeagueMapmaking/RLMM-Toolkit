@@ -1,28 +1,54 @@
 #include "RLMMStyle.hpp"
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QComboBox>
+#include <QLabel>
 #include <QPainter>
 #include <QPalette>
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QtMath>
 
+#include "settings.hpp"
+
+// What differs between the light and the dark theme
+struct RLMMTheme {
+    // From the back to the front
+    QColor window;
+    QColor card;
+    QColor field;
+    QColor button;
+    QColor buttonEdge;
+
+    QColor disabled;
+    QColor disabledText;
+    QColor text;
+    QColor placeholder;
+    QColor line;            // Below text fields
+    QColor accent;          // The line of the current text field, and links
+    int shadow;             // Opacity, up to 255
+};
+
 namespace {
 
 const QColor GREEN("#106009");           // The two greens of the logo
 const QColor DARK_GREEN("#062604");
-const QColor LIGHT_GREEN("#4CAF50");     // For lines and links, which are hard to see in the others
-const QColor BLACK("#000000");
+const QColor BLACK("#000000");           // Title bars and tabs are black in both themes
+const QColor DARK_GRAY("#3C3C3C");
+const QColor MEDIUM_GRAY("#8A8A8A");
 const QColor WHITE("#FFFFFF");
 
-// From the back to the front
-const QColor WINDOW_GRAY("#202020");
-const QColor CARD_GRAY("#2D2D2D");
-const QColor FIELD_GRAY("#3C3C3C");
-const QColor BUTTON_GRAY("#505050");
-const QColor DISABLED_GRAY("#383838");
-const QColor LINE_GRAY("#8A8A8A");
+const RLMMTheme DARK_THEME = {
+    QColor("#202020"), QColor("#2D2D2D"), QColor("#3C3C3C"), QColor("#505050"), QColor("#000000"),
+    QColor("#383838"), QColor("#8A8A8A"), QColor("#FFFFFF"), QColor("#B0B0B0"), QColor("#8A8A8A"), QColor("#4CAF50"),
+    160
+};
+const RLMMTheme LIGHT_THEME = {
+    QColor("#DCDCDC"), QColor("#FFFFFF"), QColor("#EEEEEE"), QColor("#DCDCDC"), QColor("#424242"),
+    QColor("#E4E4E4"), QColor("#757575"), QColor("#000000"), QColor("#616161"), QColor("#000000"), QColor("#106009"),
+    100
+};
 
 const double CARD_ELEVATION = 1.5;
 const double BUTTON_ELEVATION = 1;
@@ -43,13 +69,13 @@ QSize shadowSize(double elevation) {
 }
 
 // Layers of rectangles that get larger add up to a soft edge.
-void drawShadow(QPainter* painter, const QRectF& rect, double elevation) {
+void drawShadow(QPainter* painter, const RLMMTheme& theme, const QRectF& rect, double elevation) {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setPen(Qt::NoPen);
 
     const int layers = qCeil(6 * elevation);
-    painter->setBrush(QColor(0, 0, 0, 160 / layers));
+    painter->setBrush(QColor(0, 0, 0, theme.shadow / layers));
     for (int i = 1; i <= layers; ++i) {
         const double size = 0.5 * i - elevation;
         const double radius = qMax(size, 0.0);
@@ -58,17 +84,17 @@ void drawShadow(QPainter* painter, const QRectF& rect, double elevation) {
     painter->restore();
 }
 
-void drawButton(const QStyleOptionButton& button, QPainter* painter) {
+void drawButton(const QStyleOptionButton& button, const RLMMTheme& theme, QPainter* painter) {
     const bool enabled = button.state & QStyle::State_Enabled;
     const bool pressed = button.state & (QStyle::State_Sunken | QStyle::State_On);
     const bool hovered = button.state & QStyle::State_MouseOver;
     const bool main = button.features & QStyleOptionButton::DefaultButton;
 
-    QColor face = main ? GREEN : BUTTON_GRAY;
-    QColor edge = main ? DARK_GREEN : BLACK;
+    QColor face = main ? GREEN : theme.button;
+    QColor edge = main ? DARK_GREEN : theme.buttonEdge;
     if (!enabled) {
-        face = DISABLED_GRAY;
-        edge = WINDOW_GRAY;
+        face = theme.disabled;
+        edge = theme.window;
     }
     else if (pressed) {
         face = face.darker(130);
@@ -79,23 +105,23 @@ void drawButton(const QStyleOptionButton& button, QPainter* painter) {
 
     const QRect rect = button.rect.marginsRemoved(shadowMargins(BUTTON_ELEVATION));
     if (enabled) {
-        drawShadow(painter, rect, pressed ? BUTTON_ELEVATION / 2 : BUTTON_ELEVATION);
+        drawShadow(painter, theme, rect, pressed ? BUTTON_ELEVATION / 2 : BUTTON_ELEVATION);
     }
     painter->fillRect(rect, face);
     painter->fillRect(QRect(rect.topLeft(), QSize(BUTTON_EDGE, rect.height())), edge);
 
     if ((button.state & QStyle::State_HasFocus) && (button.state & QStyle::State_KeyboardFocusChange)) {
         painter->save();
-        painter->setPen(QPen(WHITE, 2));
+        painter->setPen(QPen(main ? WHITE : theme.text, 2));
         painter->drawRect(rect.adjusted(3, 3, -3, -3));
         painter->restore();
     }
 }
 
-void drawField(const QRect& rect, bool focused, QPainter* painter) {
+void drawField(const QRect& rect, bool focused, const RLMMTheme& theme, QPainter* painter) {
     const int line = focused ? 2 : 1;
-    painter->fillRect(rect, FIELD_GRAY);
-    painter->fillRect(rect.adjusted(0, rect.height() - line, 0, 0), focused ? LIGHT_GREEN : LINE_GRAY);
+    painter->fillRect(rect, theme.field);
+    painter->fillRect(rect.adjusted(0, rect.height() - line, 0, 0), focused ? theme.accent : theme.line);
 }
 
 // Cards without a title have no title bar.
@@ -116,28 +142,55 @@ bool isFramedView(const QWidget* widget) {
 
 }
 
-RLMMStyle::RLMMStyle() :
-    QProxyStyle(QStyleFactory::create("Fusion"))
+RLMMStyle::RLMMStyle(const RLMMTheme& theme) :
+    QProxyStyle(QStyleFactory::create("Fusion")),
+    mTheme(theme)
 {
 }
 
+bool RLMMStyle::isLight() {
+    return toolkitSettings().value(SETTING_LIGHT_THEME, false).toBool();
+}
+
+void RLMMStyle::setLight(bool light) {
+    toolkitSettings().setValue(SETTING_LIGHT_THEME, light);
+    apply();
+
+    // Links get their color when the text is set, so set it again
+    for (QWidget* widget : QApplication::allWidgets()) {
+        auto* label = qobject_cast<QLabel*>(widget);
+        if (label && label->text().contains("<a ")) {
+            const QString text = label->text();
+            label->clear();
+            label->setText(text);
+        }
+    }
+}
+
+void RLMMStyle::apply() {
+    auto* style = new RLMMStyle(isLight() ? LIGHT_THEME : DARK_THEME);
+    QApplication::setStyle(style);
+    QApplication::setPalette(style->standardPalette());
+}
+
 QPalette RLMMStyle::standardPalette() const {
-    QPalette palette(WHITE, BUTTON_GRAY, LINE_GRAY, BLACK, FIELD_GRAY, WHITE, WHITE, CARD_GRAY, WINDOW_GRAY);
-    palette.setColor(QPalette::AlternateBase, FIELD_GRAY);
-    palette.setColor(QPalette::PlaceholderText, QColor("#B0B0B0"));
+    QPalette palette(mTheme.text, mTheme.button, mTheme.button.lighter(130), mTheme.button.darker(200), mTheme.button.darker(130),
+        mTheme.text, WHITE, mTheme.card, mTheme.window);
+    palette.setColor(QPalette::AlternateBase, mTheme.field);
+    palette.setColor(QPalette::PlaceholderText, mTheme.placeholder);
     palette.setColor(QPalette::Highlight, GREEN);
     palette.setColor(QPalette::HighlightedText, WHITE);
-    palette.setColor(QPalette::Link, LIGHT_GREEN);
-    palette.setColor(QPalette::LinkVisited, LIGHT_GREEN);
+    palette.setColor(QPalette::Link, mTheme.accent);
+    palette.setColor(QPalette::LinkVisited, mTheme.accent);
     palette.setColor(QPalette::ToolTipBase, BLACK);
     palette.setColor(QPalette::ToolTipText, WHITE);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
     palette.setColor(QPalette::Accent, GREEN);
 #endif
     for (QPalette::ColorRole role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText }) {
-        palette.setColor(QPalette::Disabled, role, LINE_GRAY);
+        palette.setColor(QPalette::Disabled, role, mTheme.disabledText);
     }
-    palette.setColor(QPalette::Disabled, QPalette::Highlight, BUTTON_GRAY);
+    palette.setColor(QPalette::Disabled, QPalette::Highlight, MEDIUM_GRAY);
     return palette;
 }
 
@@ -151,7 +204,7 @@ void RLMMStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opti
         }
         // Those inside of other widgets, such as spin boxes, have no frame
         if (const auto* frame = qstyleoption_cast<const QStyleOptionFrame*>(option); frame && frame->lineWidth > 0) {
-            drawField(option->rect, option->state & State_HasFocus, painter);
+            drawField(option->rect, option->state & State_HasFocus, mTheme, painter);
             return;
         }
         break;
@@ -161,13 +214,18 @@ void RLMMStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opti
         if (widget && option->rect.top() > 0) {
             const QRect bar(0, 0, widget->width(), option->rect.top());
             painter->fillRect(option->rect, option->palette.window());
-            drawShadow(painter, bar, CARD_ELEVATION);
+            drawShadow(painter, mTheme, bar, CARD_ELEVATION);
             painter->fillRect(bar, BLACK);
             return;
         }
         break;
 
     case PE_FrameTabBarBase:
+    case PE_FrameStatusBarItem:
+        return;
+
+    case PE_PanelStatusBar:
+        painter->fillRect(option->rect, mTheme.card);
         return;
 
     default:
@@ -181,9 +239,12 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
     case CE_PushButton:
         if (const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option);
             button && !(button->features & QStyleOptionButton::Flat)) {
-            drawButton(*button, painter);
+            drawButton(*button, mTheme, painter);
             QStyleOptionButton label = *button;
             label.rect = subElementRect(SE_PushButtonContents, button, widget);
+            if ((button->features & QStyleOptionButton::DefaultButton) && (button->state & State_Enabled)) {
+                label.palette.setColor(QPalette::ButtonText, WHITE);
+            }
             proxy()->drawControl(CE_PushButtonLabel, &label, painter, widget);
             return;
         }
@@ -223,14 +284,14 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             painter->fillRect(option->rect, GREEN);
         }
         else {
-            painter->fillRect(option->rect, option->state & State_MouseOver ? FIELD_GRAY : BLACK);
+            painter->fillRect(option->rect, option->state & State_MouseOver ? DARK_GRAY : BLACK);
         }
         return;
 
     case CE_TabBarTabLabel:
         if (const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option)) {
             QStyleOptionTab label = *tab;
-            const QColor color = tab->state & State_Enabled ? WHITE : LINE_GRAY;
+            const QColor color = tab->state & State_Enabled ? WHITE : MEDIUM_GRAY;
             label.palette.setColor(QPalette::WindowText, color);
             label.palette.setColor(QPalette::ButtonText, color);
             QProxyStyle::drawControl(element, &label, painter, widget);
@@ -261,7 +322,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
     case CE_ShapedFrame:
         if (isFramedView(widget)) {
             const QRect rect = option->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
-            drawShadow(painter, rect, CARD_ELEVATION);
+            drawShadow(painter, mTheme, rect, CARD_ELEVATION);
             painter->fillRect(rect, option->palette.base());
             return;
         }
@@ -277,8 +338,8 @@ void RLMMStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
     if (control == CC_ComboBox) {
         const bool enabled = option->state & State_Enabled;
         const QRect arrow = subControlRect(control, option, SC_ComboBoxArrow, widget);
-        drawField(option->rect, enabled && (option->state & State_HasFocus), painter);
-        painter->fillRect(arrow, enabled ? BLACK : DISABLED_GRAY);
+        drawField(option->rect, enabled && (option->state & State_HasFocus), mTheme, painter);
+        painter->fillRect(arrow, enabled ? BLACK : MEDIUM_GRAY);
 
         QStyleOption indicator = *option;
         indicator.rect = arrow.adjusted(6, 6, -6, -6);
@@ -295,12 +356,12 @@ void RLMMStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
     }
 
     const QRect card = box->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
-    drawShadow(painter, card, CARD_ELEVATION);
-    painter->fillRect(card, CARD_GRAY);
+    drawShadow(painter, mTheme, card, CARD_ELEVATION);
+    painter->fillRect(card, mTheme.card);
     painter->fillRect(QRect(card.topLeft(), QSize(card.width(), titleHeight(*box))), BLACK);
 
     painter->save();
-    painter->setPen(box->state & State_Enabled ? WHITE : LINE_GRAY);
+    painter->setPen(box->state & State_Enabled ? WHITE : MEDIUM_GRAY);
     painter->drawText(subControlRect(CC_GroupBox, box, SC_GroupBoxLabel, widget),
         Qt::AlignVCenter | Qt::AlignLeft | Qt::TextShowMnemonic, box->text);
     painter->restore();

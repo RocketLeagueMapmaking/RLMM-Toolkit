@@ -141,6 +141,7 @@
     <QtMoc Include="include\PluginManager.hpp" />
     <ClInclude Include="include\RLMMInterface.hpp" />
     <ClInclude Include="include\RLMMStyle.hpp" />
+    <ClInclude Include="include\settings.hpp" />
     <ClInclude Include="include\utils.hpp" />
     <QtMoc Include="include\RLMMWidgets.hpp" />
     <QtMoc Include="include\RLMMSplash.hpp" />

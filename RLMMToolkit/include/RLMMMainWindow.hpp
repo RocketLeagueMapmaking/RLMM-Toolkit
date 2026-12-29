@@ -1,4 +1,6 @@
 #pragma once
+#include <QAction>
+#include <QLabel>
 #include <QWidget>
 #include <QMainWindow>
 #include <QNetworkAccessManager>
@@ -12,9 +14,14 @@ class RLMMMainWindow : public QMainWindow {
 Q_OBJECT
 public:
     RLMMMainWindow(QNetworkAccessManager& networkManager, QWidget* parent = nullptr);
+    ~RLMMMainWindow();
 
 private:
-    void onTabChanged(int index);
+    void createMenus();
+    void onTabChanged();
+
+    QAction* mReadmeAction = nullptr;
+    QLabel* mStatusLabel = nullptr;    // Bottom right: what the current tab belongs to
 
     QTabWidget mTabs;
     PluginManager mPluginManager;

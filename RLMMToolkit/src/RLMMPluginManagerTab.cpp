@@ -87,8 +87,13 @@ void RLMMPluginManagerTab::loadInstalledPlugins() {
 }
 
 void RLMMPluginManagerTab::loadPlugin(Row& row) {
-    const QString path = mInstaller.path(mInstaller.plugin(row.repo));
-    const QString error = mPluginManager.loadPlugins(path);
+    const Plugin plugin = mInstaller.plugin(row.repo);
+    const QString path = mInstaller.path(plugin);
+    const bool local = PluginInstaller::isLocal(row.repo);
+    const QString version = local ? QString("(built %1)").arg(plugin.version) : plugin.version;
+    const QUrl readme = local ? QUrl() : QUrl("https://github.com/" + row.repo + "#readme");
+
+    const QString error = mPluginManager.loadPlugins(path, version, readme);
     row.loadedFrom = error.isEmpty() ? path : QString();
     row.note = error.isEmpty() ? QString() : "Could not be loaded: " + error;
 }

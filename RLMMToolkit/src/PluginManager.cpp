@@ -14,17 +14,17 @@ PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
 // A plugin's widget belongs to the plugin, but its tab would delete it as well. Unloading the
 // plugin first deletes it the right way, which also removes the tab.
 PluginManager::~PluginManager() {
-    for (QPluginLoader* loader : mLoaders) {
-        loader->unload();
+    for (const LoadedPlugin& plugin : mPlugins) {
+        plugin.loader->unload();
     }
 }
 
-QString PluginManager::loadPlugins(const QString& directory) {
+QString PluginManager::loadPlugins(const QString& directory, const QString& version, const QUrl& readme) {
     QDir dir(directory);
     bool loaded = false;
     QString error = "There is no DLL in " + QDir::toNativeSeparators(directory);
     for (const QString& file : dir.entryList({ "*.dll" }, QDir::Files)) {
-        const QString reason = loadPlugin(dir.absoluteFilePath(file));
+        const QString reason = loadPlugin(dir.absoluteFilePath(file), version, readme);
         if (reason.isEmpty()) {
             loaded = true;
         }
@@ -37,16 +37,25 @@ QString PluginManager::loadPlugins(const QString& directory) {
 
 void PluginManager::unloadPlugins(const QString& directory) {
     const QString path = QDir(directory).canonicalPath();
-    for (int i = int(mLoaders.size()) - 1; i >= 0; --i) {
-        if (QFileInfo(mLoaders[i]->fileName()).canonicalPath() == path) {
-            QPluginLoader* loader = mLoaders.takeAt(i);
+    for (int i = int(mPlugins.size()) - 1; i >= 0; --i) {
+        if (QFileInfo(mPlugins[i].loader->fileName()).canonicalPath() == path) {
+            QPluginLoader* loader = mPlugins.takeAt(i).loader;
             loader->unload();
             delete loader;
         }
     }
 }
 
-QString PluginManager::loadPlugin(const QString& path) {
+PluginInfo PluginManager::plugin(const QWidget* tab) const {
+    for (const LoadedPlugin& plugin : mPlugins) {
+        if (plugin.tab == tab) {
+            return plugin.info;
+        }
+    }
+    return {};
+}
+
+QString PluginManager::loadPlugin(const QString& path, const QString& version, const QUrl& readme) {
     auto* loader = new QPluginLoader(path, this);
     auto* instance = qobject_cast<RLMMInterface*>(loader->instance());
 
@@ -56,7 +65,7 @@ QString PluginManager::loadPlugin(const QString& path) {
         return error;
     }
 
-    mLoaders.append(loader);
+    mPlugins.append(LoadedPlugin{ loader, &instance->widget(), PluginInfo{ instance->name(), version, readme } });
     mTabs.addTab(&instance->widget(), instance->name());
     return {};
 }

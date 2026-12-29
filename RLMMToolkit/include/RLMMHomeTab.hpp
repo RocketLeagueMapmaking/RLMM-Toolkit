@@ -1,8 +1,11 @@
 #pragma once
 
-#include <QWidget>
-#include <QString>
+#include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QString>
+#include <QWidget>
 
 class RLMMHomeTab : public QWidget
 {
@@ -13,5 +16,14 @@ public:
     QString name() const;
 
 private:
-    QLabel mLabel;
+    QGroupBox* createIntroduction();
+    QGroupBox* createLinks();
+    QGroupBox* createConnections();
+
+    void setRocketLeaguePath(const QString& path);
+    void onBrowseClicked();
+
+    QLineEdit mPathEdit;
+    QPushButton mBrowseButton;
+    QLabel mPathProblem;    // Hidden if there is none
 };

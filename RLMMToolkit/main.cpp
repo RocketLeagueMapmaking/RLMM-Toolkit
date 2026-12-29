@@ -15,8 +15,7 @@
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
-    app.setStyle(new RLMMStyle());
-    app.setPalette(app.style()->standardPalette());
+    RLMMStyle::apply();
 
     QNetworkAccessManager nam;
 
