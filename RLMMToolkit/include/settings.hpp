@@ -9,4 +9,5 @@ inline QSettings toolkitSettings() {
 }
 
 static const QString SETTING_LIGHT_THEME = "lightTheme";
+static const QString SETTING_TAB_ORDER = "tabOrder";    // The IDs of plugins
 static const QString SETTING_ROCKET_LEAGUE_PATH = "rocketLeaguePath";    // The folder that has TAGame in it

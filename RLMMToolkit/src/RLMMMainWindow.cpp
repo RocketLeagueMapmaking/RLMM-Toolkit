@@ -32,6 +32,7 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, const Outp
 
     mTabs.addTab(&mHomeTab, themeIcon(Icons::HOME), mHomeTab.name());
     mTabs.addTab(&mPluginManagerTab, themeIcon(Icons::PLUGINS), mPluginManagerTab.name());
+    mTabs.setFixedTabs(mTabs.count());
 
     const QString directory = QCoreApplication::applicationDirPath() + "/plugins";
     if (QDir(directory).exists()) {
@@ -90,6 +91,12 @@ void RLMMMainWindow::onReopenTriggered() {
 }
 
 void RLMMMainWindow::onTabChanged() {
+    // Qt also reports this when the current tab is dragged to another place
+    if (mTabs.currentWidget() == mCurrentTab) {
+        return;
+    }
+    mCurrentTab = mTabs.currentWidget();
+
     const PluginInfo plugin = mPluginManager.plugin(mTabs.currentWidget());
     const bool isPlugin = !plugin.id.isEmpty();
     const QString name = isPlugin ? plugin.title : APP_NAME;

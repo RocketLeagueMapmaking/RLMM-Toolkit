@@ -2,6 +2,7 @@
 #include "icons.hpp"
 #include "OutputLog.hpp"
 #include "RLMMInterface.hpp"
+#include "settings.hpp"
 #include "version.hpp"
 
 #include <QApplication>
@@ -10,6 +11,7 @@
 #include <QJsonObject>
 #include <QPluginLoader>
 #include <QRegularExpression>
+#include <QTabBar>
 #include <QVersionNumber>
 
 namespace {
@@ -66,6 +68,7 @@ PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
     mTabs(tabs)
 {
     qApp->setProperty(PLUGINS_PROPERTY, QVariant::fromValue<QObject*>(this));
+    connect(mTabs.tabBar(), &QTabBar::tabMoved, this, &PluginManager::saveTabOrder);
 }
 
 PluginManager::~PluginManager() {
@@ -151,6 +154,43 @@ QObject* PluginManager::findPlugin(const QString& id) const {
     return nullptr;
 }
 
+// ---------- the order of the tabs ----------
+
+// Where the user has dragged this plugin's tab to, or the end.
+int PluginManager::tabIndex(const QString& id) const {
+    const QStringList order = toolkitSettings().value(SETTING_TAB_ORDER).toStringList();
+    const qsizetype place = order.indexOf(id);
+    int index = mTabs.count();
+    if (place < 0) {
+        return index;
+    }
+    for (const LoadedPlugin& plugin : mPlugins) {
+        const qsizetype otherPlace = order.indexOf(plugin.info.id);
+        if (otherPlace < 0 || otherPlace > place) {
+            index = qMin(index, mTabs.indexOf(plugin.tab));
+        }
+    }
+    return index;
+}
+
+// Plugins that are not loaded right now keep their place, so that they come back there.
+void PluginManager::saveTabOrder() {
+    QStringList loaded;
+    for (int i = 0; i < mTabs.count(); ++i) {
+        const QString id = plugin(mTabs.widget(i)).id;
+        if (!id.isEmpty()) {
+            loaded << id;
+        }
+    }
+
+    QStringList order;
+    QStringList remaining = loaded;
+    for (const QString& id : toolkitSettings().value(SETTING_TAB_ORDER).toStringList()) {
+        order << (loaded.contains(id) ? remaining.takeFirst() : id);
+    }
+    toolkitSettings().setValue(SETTING_TAB_ORDER, order + remaining);
+}
+
 // ---------- the steps in RLMMInterface.hpp ----------
 
 QString PluginManager::loadPlugin(const QString& path, const QString& version, const QUrl& readme) {
@@ -203,7 +243,7 @@ QString PluginManager::startPlugin(QPluginLoader& loader, const QString& version
         info.readme = readme;
     }
     mPlugins.append(LoadedPlugin{ &loader, instance, tab, info });
-    mTabs.addTab(tab, themeIcon(manifest.value("icon").toString()), info.title);
+    mTabs.insertTab(tabIndex(info.id), tab, themeIcon(manifest.value("icon").toString()), info.title);
     emit pluginLoaded(info.id);
     return {};
 }

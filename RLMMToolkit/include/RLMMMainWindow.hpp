@@ -4,12 +4,12 @@
 #include <QWidget>
 #include <QMainWindow>
 #include <QNetworkAccessManager>
-#include <QTabWidget>
 
 #include "PluginManager.hpp"
 #include "RLMMHomeTab.hpp"
 #include "RLMMLogWindow.hpp"
 #include "RLMMPluginManagerTab.hpp"
+#include "RLMMWidgets.hpp"
 
 class OutputLog;
 
@@ -36,7 +36,9 @@ private:
     QAction* mReadmeAction = nullptr;
     QLabel* mStatusLabel = nullptr;    // Bottom right: what the current tab belongs to
 
-    QTabWidget mTabs;
+    const QWidget* mCurrentTab = nullptr;    // Only to compare
+
+    RLMMTabWidget mTabs;
     PluginManager mPluginManager;
     RLMMHomeTab mHomeTab;
     RLMMPluginManagerTab mPluginManagerTab;

@@ -70,6 +70,8 @@ private:
     QString loadPlugin(const QString& path, const QString& version, const QUrl& readme);
     QString startPlugin(QPluginLoader& loader, const QString& version, const QUrl& readme);
     void unloadPlugin(const LoadedPlugin& plugin);
+    int tabIndex(const QString& id) const;
+    void saveTabOrder();
 
     QTabWidget& mTabs;
     QList<LoadedPlugin> mPlugins;
