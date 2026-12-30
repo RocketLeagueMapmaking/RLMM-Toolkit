@@ -4,6 +4,7 @@
 #include "RLMMInterface.hpp"
 #include "version.hpp"
 
+#include <QApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonObject>
@@ -12,6 +13,9 @@
 #include <QVersionNumber>
 
 namespace {
+
+// Of the application, for plugins
+const char* const PLUGINS_PROPERTY = "rlmmPlugins";
 
 QString interfaceId(const QPluginLoader& loader) {
     return loader.metaData().value("IID").toString();
@@ -61,12 +65,14 @@ PluginManager::PluginManager(QTabWidget& tabs, QObject* parent) :
     QObject(parent),
     mTabs(tabs)
 {
+    qApp->setProperty(PLUGINS_PROPERTY, QVariant::fromValue<QObject*>(this));
 }
 
 PluginManager::~PluginManager() {
     while (!mPlugins.isEmpty()) {
         unloadPlugin(mPlugins.takeLast());
     }
+    qApp->setProperty(PLUGINS_PROPERTY, QVariant());
 }
 
 QString PluginManager::loadPlugins(const QString& directory, const QString& version, const QUrl& readme) {
@@ -136,6 +142,15 @@ void PluginManager::tabOpened(const QWidget* tab) {
     }
 }
 
+QObject* PluginManager::findPlugin(const QString& id) const {
+    for (const LoadedPlugin& plugin : mPlugins) {
+        if (plugin.info.id.compare(id, Qt::CaseInsensitive) == 0) {
+            return plugin.loader->instance();
+        }
+    }
+    return nullptr;
+}
+
 // ---------- the steps in RLMMInterface.hpp ----------
 
 QString PluginManager::loadPlugin(const QString& path, const QString& version, const QUrl& readme) {
@@ -189,10 +204,13 @@ QString PluginManager::startPlugin(QPluginLoader& loader, const QString& version
     }
     mPlugins.append(LoadedPlugin{ &loader, instance, tab, info });
     mTabs.addTab(tab, themeIcon(manifest.value("icon").toString()), info.title);
+    emit pluginLoaded(info.id);
     return {};
 }
 
+// The plugin is not in mPlugins anymore.
 void PluginManager::unloadPlugin(const LoadedPlugin& plugin) {
+    emit pluginUnloading(plugin.info.id);
     mTabs.removeTab(mTabs.indexOf(plugin.tab));
     plugin.instance->stop();
     plugin.loader->unload();
