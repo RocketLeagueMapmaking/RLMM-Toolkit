@@ -37,6 +37,7 @@ namespace {
 
 const QColor GREEN("#106009");           // The two greens of the logo
 const QColor DARK_GREEN("#062604");
+const QColor TAB_EDGE("#0B4406");        // In between, to stand out from black and from the current tab
 const QColor BLACK("#000000");           // Title bars and tabs are black in both themes
 const QColor DARK_GRAY("#3C3C3C");
 const QColor MEDIUM_GRAY("#8A8A8A");
@@ -58,6 +59,7 @@ const double BUTTON_ELEVATION = 1;
 const int BUTTON_EDGE = 6;               // Width of the darker tone on the left
 const int BUTTON_PADDING = 14;
 const int BUTTON_ICON_SPACING = 7;
+const int TAB_ICON_SIZE = 24;            // Of tabs without text
 const int SELECTION_EDGE = 4;
 const int TITLE_PADDING = 7;
 const double TITLE_SCALE = 1.3;          // Compared to the font of the text
@@ -335,6 +337,9 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
         else {
             painter->fillRect(option->rect, option->state & State_MouseOver ? DARK_GRAY : BLACK);
         }
+        // Like the edge of buttons
+        painter->fillRect(QRect(option->rect.topLeft(), QSize(BUTTON_EDGE, option->rect.height())),
+            option->state & State_Selected ? WHITE : TAB_EDGE);
         return;
 
     case CE_TabBarTabLabel:
@@ -342,6 +347,11 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             QStyleOptionTab label = *tab;
             const QColor color = tab->state & State_Enabled ? WHITE : MEDIUM_GRAY;
             label.icon = tintedIcon(tab->icon, color);
+            label.rect.adjust(BUTTON_EDGE, 0, 0, 0);
+            if (tab->text.isEmpty()) {
+                label.icon.paint(painter, alignedRect(tab->direction, Qt::AlignCenter, QSize(TAB_ICON_SIZE, TAB_ICON_SIZE), label.rect));
+                return;
+            }
             label.palette.setColor(QPalette::WindowText, color);
             label.palette.setColor(QPalette::ButtonText, color);
             QProxyStyle::drawControl(element, &label, painter, widget);
@@ -515,6 +525,12 @@ QRect RLMMStyle::subControlRect(ComplexControl control, const QStyleOptionComple
 
 QSize RLMMStyle::sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& size, const QWidget* widget) const {
     switch (type) {
+    case CT_TabBarTab:
+        if (const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option); tab && tab->text.isEmpty()) {
+            return { BUTTON_EDGE + TAB_ICON_SIZE + pixelMetric(PM_TabBarTabHSpace, option, widget), size.height() };
+        }
+        return size + QSize(BUTTON_EDGE, 0);
+
     case CT_PushButton: {
         const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option);
         const bool hasIcon = button && !button->icon.isNull() && !button->text.isEmpty();

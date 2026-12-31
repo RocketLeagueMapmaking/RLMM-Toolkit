@@ -7,6 +7,7 @@
 #include <QUrl>
 
 #include "consts.hpp"
+#include "filepaths.hpp"
 #include "icons.hpp"
 #include "OutputLog.hpp"
 #include "RLMMLogLine.hpp"
@@ -30,8 +31,11 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, const Outp
     mStatusLabel = new QLabel(this);
     statusBar()->addPermanentWidget(mStatusLabel);
 
-    mTabs.addTab(&mHomeTab, themeIcon(Icons::HOME), mHomeTab.name());
-    mTabs.addTab(&mPluginManagerTab, themeIcon(Icons::PLUGINS), mPluginManagerTab.name());
+    // These have an icon instead of a name
+    mTabs.addTab(&mHomeTab, QIcon(PATH_LOGO_LINES), {});
+    mTabs.setTabToolTip(0, mHomeTab.name());
+    mTabs.addTab(&mPluginManagerTab, tintedIcon(themeIcon(Icons::PLUGINS), LOGO_GREEN), {});
+    mTabs.setTabToolTip(1, mPluginManagerTab.name());
     mTabs.setFixedTabs(mTabs.count());
 
     const QString directory = QCoreApplication::applicationDirPath() + "/plugins";

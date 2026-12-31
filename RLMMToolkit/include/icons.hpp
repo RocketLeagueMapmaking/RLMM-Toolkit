@@ -9,10 +9,12 @@
 
 using oclero::qlementine::icons::Icons16;
 
+// The color of images/logo_rlmm_blender.svg
+inline const QColor LOGO_GREEN("#2FBF24");
+
 // Which icon is used for what. Browse them at https://oclero.github.io/qlementine-icons (the 16 px ones)
 namespace Icons {
 
-inline constexpr Icons16 HOME = Icons16::Navigation_Home;
 inline constexpr Icons16 PLUGINS = Icons16::Misc_PuzzlePiece;
 
 inline constexpr Icons16 LOG = Icons16::File_FileText;
