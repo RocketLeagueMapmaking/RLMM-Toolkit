@@ -109,4 +109,5 @@ void RLMMMainWindow::onTabChanged() {
     mStatusLabel->setText(QString("%1 %2").arg(name, version).trimmed());
     mReadmeAction->setEnabled(!plugin.readme.isEmpty());
     mPluginManager.tabOpened(mTabs.currentWidget());
+    mHomeTab.updateConnections();
 }

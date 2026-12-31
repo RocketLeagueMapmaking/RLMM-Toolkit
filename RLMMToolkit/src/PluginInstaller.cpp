@@ -19,8 +19,18 @@
 
 namespace {
 
-// "owner/name" of plugins that are always listed, also when they are not installed. None yet.
-const QStringList DEFAULT_REPOS = {};
+struct DefaultPlugin {
+    QString repo;     // "owner/name"
+    QString title;    // Until the plugin is installed, its manifest is not known
+};
+
+// These are always listed, also when they are not installed.
+const QList<DefaultPlugin> DEFAULT_PLUGINS = {
+    { "RocketLeagueMapmaking/RLMM-Toolkit-RLUPKTool", "RLUPKTool" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Classes", "Dummy Classes" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Assets", "Dummy Assets" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Installer", "UDK Installer" },
+};
 
 const char* const STATE_FILE = "installed.json";
 
@@ -91,9 +101,9 @@ PluginInstaller::PluginInstaller(QNetworkAccessManager& networkManager, const QS
         qCWarning(toolkitLog).noquote() << "Could not read the list of installed plugins," << QDir::toNativeSeparators(mDir.filePath(STATE_FILE));
     }
 
-    for (const QString& repo : DEFAULT_REPOS) {
-        if (indexOf(repo) < 0) {
-            mPlugins.append(Plugin{ repo, {}, {} });
+    for (const DefaultPlugin& plugin : DEFAULT_PLUGINS) {
+        if (indexOf(plugin.repo) < 0) {
+            mPlugins.append(Plugin{ plugin.repo, {}, {} });
         }
     }
 }
@@ -131,7 +141,16 @@ bool PluginInstaller::isLocal(const QString& repo) {
 }
 
 bool PluginInstaller::isDefault(const QString& repo) {
-    return DEFAULT_REPOS.contains(repo, Qt::CaseInsensitive);
+    return !defaultTitle(repo).isEmpty();
+}
+
+QString PluginInstaller::defaultTitle(const QString& repo) {
+    for (const DefaultPlugin& plugin : DEFAULT_PLUGINS) {
+        if (plugin.repo.compare(repo, Qt::CaseInsensitive) == 0) {
+            return plugin.title;
+        }
+    }
+    return {};
 }
 
 int PluginInstaller::indexOf(const QString& repo) const {

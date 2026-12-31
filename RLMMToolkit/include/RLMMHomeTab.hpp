@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -15,15 +16,32 @@ public:
 
     QString name() const;
 
+    // Plugins can change the paths as well
+    void updateConnections();
+
 private:
     QGroupBox* createIntroduction();
     QGroupBox* createLinks();
     QGroupBox* createConnections();
 
-    void setRocketLeaguePath(const QString& path);
-    void onBrowseClicked();
+    // The folder of a program that plugins work with
+    struct Connection {
+        QString program;
+        QString setting;
+        QString content;    // A file or folder that is always in the program's folder
+        QString saved{};    // The setting when it was last read or written
 
-    QLineEdit mPathEdit;
-    QPushButton mBrowseButton;
-    QLabel mPathProblem;    // Hidden if there is none
+        QLineEdit edit{};
+        QPushButton browseButton{};
+        QLabel problem{};   // Hidden if there is none
+    };
+
+    void addConnection(Connection& connection, QGridLayout& layout);
+    void readConnection(Connection& connection);
+    void setPath(Connection& connection, const QString& path);
+    void onBrowseClicked(Connection& connection);
+
+    Connection mRocketLeague;
+    Connection mUdk;
+    Connection mBlender;
 };

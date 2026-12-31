@@ -39,14 +39,14 @@ QLabel* createText(const QString& html) {
     return label;
 }
 
-// The folder of the game that a file or folder is in, or an empty string.
-QString findRocketLeague(const QString& path) {
+// The closest folder with this content that a file or folder is in, or an empty string.
+QString findFolder(const QString& path, const QString& content) {
     if (!QDir::isAbsolutePath(path)) {
         return {};
     }
     QDir folder = QFileInfo(path).isDir() ? QDir(path) : QFileInfo(path).dir();
     do {
-        if (folder.exists("TAGame")) {
+        if (folder.exists(content)) {
             return folder.absolutePath();
         }
     } while (folder.cdUp());
@@ -56,7 +56,10 @@ QString findRocketLeague(const QString& path) {
 }
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
-    QWidget(parent)
+    QWidget(parent),
+    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "TAGame" },
+    mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame" },
+    mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe" }
 {
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(createIntroduction());
@@ -91,57 +94,81 @@ QGroupBox* RLMMHomeTab::createLinks() {
 // ---------- connections ----------
 
 QGroupBox* RLMMHomeTab::createConnections() {
-    mPathEdit.setPlaceholderText("The folder where Rocket League is installed");
-    mBrowseButton.setText("Browse...");
-    mBrowseButton.setIcon(themeIcon(Icons::BROWSE));
-    mPathProblem.setWordWrap(true);
-    mPathProblem.hide();
-
     auto* box = new QGroupBox("Connections");
     auto* layout = new QGridLayout(box);
-    layout->addWidget(new QLabel("Rocket League File Path"), 0, 0);
-    layout->addWidget(&mPathEdit, 0, 1);
-    layout->addWidget(&mBrowseButton, 0, 2);
-    layout->addWidget(&mPathProblem, 1, 1, 1, 2);
-
-    const QString saved = toolkitSettings().value(SETTING_ROCKET_LEAGUE_PATH).toString();
-    mPathEdit.setText(QDir::toNativeSeparators(saved));
-    if (!saved.isEmpty() && findRocketLeague(saved).isEmpty()) {
-        qCWarning(toolkitLog).noquote() << "Rocket League is not in this folder anymore:" << QDir::toNativeSeparators(saved);
-        mPathProblem.setText("Rocket League is not in this folder anymore.");
-        mPathProblem.show();
+    for (Connection* connection : { &mRocketLeague, &mUdk, &mBlender }) {
+        addConnection(*connection, *layout);
     }
-
-    connect(&mPathEdit, &QLineEdit::editingFinished, this, [this]() { setRocketLeaguePath(mPathEdit.text()); });
-    connect(&mBrowseButton, &QPushButton::clicked, this, &RLMMHomeTab::onBrowseClicked);
     return box;
 }
 
-void RLMMHomeTab::setRocketLeaguePath(const QString& path) {
-    // Explorer's "Copy as path" adds quotes
-    const QString entered = QDir::fromNativeSeparators(QString(path).remove('"').trimmed());
-    const QString folder = findRocketLeague(entered);
+void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
+    connection.edit.setPlaceholderText(QString("The folder where %1 is installed").arg(connection.program));
+    connection.browseButton.setText("Browse...");
+    connection.browseButton.setIcon(themeIcon(Icons::BROWSE));
+    connection.problem.setWordWrap(true);
+    connection.problem.hide();
 
-    if (entered.isEmpty()) {
-        toolkitSettings().remove(SETTING_ROCKET_LEAGUE_PATH);
-    }
-    else if (!folder.isEmpty()) {
-        if (folder != toolkitSettings().value(SETTING_ROCKET_LEAGUE_PATH).toString()) {
-            qCInfo(toolkitLog).noquote() << "The Rocket League File Path is now" << QDir::toNativeSeparators(folder);
-        }
-        toolkitSettings().setValue(SETTING_ROCKET_LEAGUE_PATH, folder);
-        mPathEdit.setText(QDir::toNativeSeparators(folder));
-    }
-    else {
-        mPathEdit.setText(QDir::toNativeSeparators(entered));
-        mPathProblem.setText("Not saved. Rocket League is not in this folder, because it has no TAGame folder.");
-    }
-    mPathProblem.setVisible(!entered.isEmpty() && folder.isEmpty());
+    const int row = layout.rowCount();
+    layout.addWidget(new QLabel(connection.program + " File Path"), row, 0);
+    layout.addWidget(&connection.edit, row, 1);
+    layout.addWidget(&connection.browseButton, row, 2);
+    layout.addWidget(&connection.problem, row + 1, 1, 1, 2);
+
+    readConnection(connection);
+    connect(&connection.edit, &QLineEdit::editingFinished, this, [this, &connection]() { setPath(connection, connection.edit.text()); });
+    connect(&connection.browseButton, &QPushButton::clicked, this, [this, &connection]() { onBrowseClicked(connection); });
 }
 
-void RLMMHomeTab::onBrowseClicked() {
-    const QString folder = QFileDialog::getExistingDirectory(this, "Choose the Rocket League folder", mPathEdit.text());
+void RLMMHomeTab::updateConnections() {
+    for (Connection* connection : { &mRocketLeague, &mUdk, &mBlender }) {
+        // Otherwise, this would remove what was entered but not saved
+        if (connection->saved != toolkitSettings().value(connection->setting).toString()) {
+            readConnection(*connection);
+        }
+    }
+}
+
+void RLMMHomeTab::readConnection(Connection& connection) {
+    connection.saved = toolkitSettings().value(connection.setting).toString();
+    connection.edit.setText(QDir::toNativeSeparators(connection.saved));
+
+    const bool isMissing = !connection.saved.isEmpty() && findFolder(connection.saved, connection.content).isEmpty();
+    if (isMissing) {
+        const QString problem = QString("%1 is not in this folder anymore.").arg(connection.program);
+        qCWarning(toolkitLog).noquote() << problem << QDir::toNativeSeparators(connection.saved);
+        connection.problem.setText(problem);
+    }
+    connection.problem.setVisible(isMissing);
+}
+
+void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
+    // Explorer's "Copy as path" adds quotes
+    const QString entered = QDir::fromNativeSeparators(QString(path).remove('"').trimmed());
+    const QString folder = findFolder(entered, connection.content);
+
+    if (entered.isEmpty()) {
+        toolkitSettings().remove(connection.setting);
+        connection.saved.clear();
+    }
+    else if (!folder.isEmpty()) {
+        if (folder != connection.saved) {
+            qCInfo(toolkitLog).noquote() << "The" << connection.program << "File Path is now" << QDir::toNativeSeparators(folder);
+        }
+        toolkitSettings().setValue(connection.setting, folder);
+        connection.saved = folder;
+        connection.edit.setText(QDir::toNativeSeparators(folder));
+    }
+    else {
+        connection.edit.setText(QDir::toNativeSeparators(entered));
+        connection.problem.setText(QString("Not saved. %1 is not in this folder, because there is no %2 in it.").arg(connection.program, connection.content));
+    }
+    connection.problem.setVisible(!entered.isEmpty() && folder.isEmpty());
+}
+
+void RLMMHomeTab::onBrowseClicked(Connection& connection) {
+    const QString folder = QFileDialog::getExistingDirectory(this, QString("Choose the %1 folder").arg(connection.program), connection.edit.text());
     if (!folder.isEmpty()) {
-        setRocketLeaguePath(folder);
+        setPath(connection, folder);
     }
 }

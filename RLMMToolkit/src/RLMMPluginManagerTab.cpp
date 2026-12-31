@@ -201,7 +201,7 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     updateRow(index);
 }
 
-// The plugin's title is only known while it is loaded. Until then, this shows where it comes from.
+// The title of most plugins is only known while they are loaded. Until then, this shows where they come from.
 QString RLMMPluginManagerTab::createLink(const Row& row) const {
     QString text = row.repo;
     QString url = "https://github.com/" + row.repo;
@@ -212,6 +212,9 @@ QString RLMMPluginManagerTab::createLink(const Row& row) const {
     }
     if (!row.loadedFrom.isEmpty()) {
         text = mPluginManager.plugin(row.loadedFrom).title;
+    }
+    else if (PluginInstaller::isDefault(row.repo)) {
+        text = PluginInstaller::defaultTitle(row.repo);
     }
     return QString("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped());
 }
