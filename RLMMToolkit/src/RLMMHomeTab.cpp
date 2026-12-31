@@ -15,7 +15,7 @@ namespace {
 
 // Can have HTML in it, such as <p>, <b> and <a href="...">
 const char* const INTRODUCTION = R"(
-<p>Thank you for using the Rocket League Mapmaking Toolkit Framework. This framework is meant to provide an open, standardized platform for community members to share custom tools to assist with the creation of custom Rocket League maps. For any questions or concerns, please reach out to mr.swaggles on Discord.</p>
+<p>Thank you for using the Rocket League Mapmaking Toolkit! This framework is meant to provide an open, standardized platform for community members to share custom tools to assist with the creation of custom Rocket League maps. For any questions or concerns, please reach out to mr.swaggles on Discord.</p>
 )";
 
 struct HomeLink {
