@@ -18,7 +18,12 @@ public:
 
     void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override {
         const qreal scale = painter->device()->devicePixelRatioF();
-        painter->drawPixmap(rect, pixmap(rect.size() * scale, mode, state));
+        const QPixmap icon = pixmap(rect.size() * scale, mode, state);
+
+        // Not all icons are square
+        QRectF target(QPointF(), QSizeF(icon.size()) / scale);
+        target.moveCenter(QRectF(rect).center());
+        painter->drawPixmap(target, icon, icon.rect());
     }
 
     // The color already depends on whether the icon is enabled, so the mode does not matter

@@ -353,6 +353,10 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             label.icon = tintedIcon(tab->icon, color);
             label.rect.adjust(BUTTON_EDGE, 0, 0, 0);
             if (tab->text.isEmpty()) {
+                if (tab->state & State_Selected) {
+                    label.icon.setIsMask(true);    // Also for icons that have a color of their own
+                    label.icon = tintedIcon(label.icon, WHITE);
+                }
                 label.icon.paint(painter, alignedRect(tab->direction, Qt::AlignCenter, QSize(TAB_ICON_SIZE, TAB_ICON_SIZE), label.rect));
                 return;
             }
