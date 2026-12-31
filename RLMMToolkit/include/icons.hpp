@@ -28,6 +28,8 @@ inline constexpr Icons16 WEBSITE = Icons16::Misc_Globe;
 inline constexpr Icons16 FOUND = Icons16::Shape_CheckTick;
 inline constexpr Icons16 NOT_FOUND = Icons16::Action_Close;
 inline constexpr Icons16 BROWSE = Icons16::File_FolderOpen;
+inline constexpr Icons16 FIND = Icons16::Navigation_Search;
+inline constexpr Icons16 WAITING = Icons16::Misc_Hourglass;
 
 inline constexpr Icons16 ADD = Icons16::Action_Plus;
 inline constexpr Icons16 CHECK_FOR_UPDATES = Icons16::Action_Update;

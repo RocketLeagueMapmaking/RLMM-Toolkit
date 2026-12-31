@@ -39,6 +39,8 @@ namespace {
 
 const QColor GREEN("#106009");           // The two greens of the logo
 const QColor DARK_GREEN("#062604");
+const QColor YELLOW("#FBC02D");
+const QColor DARK_YELLOW("#8A6100");
 const QColor TAB_EDGE("#0B4406");        // In between, to stand out from black and from the current tab
 const QColor BLACK("#000000");           // Tabs are black in both themes
 const QColor DARK_GRAY("#3C3C3C");
@@ -96,7 +98,11 @@ void drawShadow(QPainter* painter, const RLMMTheme& theme, const QRectF& rect, d
     painter->restore();
 }
 
-void drawButton(const QStyleOptionButton& button, const RLMMTheme& theme, QPainter* painter) {
+bool isWaiting(const QWidget* widget) {
+    return widget && widget->property(PROPERTY_WAITING).toBool();
+}
+
+void drawButton(const QStyleOptionButton& button, const RLMMTheme& theme, QPainter* painter, const QWidget* widget) {
     const bool enabled = button.state & QStyle::State_Enabled;
     const bool pressed = button.state & (QStyle::State_Sunken | QStyle::State_On);
     const bool hovered = button.state & QStyle::State_MouseOver;
@@ -104,6 +110,10 @@ void drawButton(const QStyleOptionButton& button, const RLMMTheme& theme, QPaint
 
     QColor face = main ? GREEN : theme.button;
     QColor edge = main ? DARK_GREEN : theme.buttonEdge;
+    if (isWaiting(widget)) {
+        face = YELLOW;
+        edge = DARK_YELLOW;
+    }
     if (!enabled) {
         face = theme.disabled;
         edge = theme.window;
@@ -124,7 +134,7 @@ void drawButton(const QStyleOptionButton& button, const RLMMTheme& theme, QPaint
 
     if ((button.state & QStyle::State_HasFocus) && (button.state & QStyle::State_KeyboardFocusChange)) {
         painter->save();
-        painter->setPen(QPen(main ? WHITE : theme.text, 2));
+        painter->setPen(QPen(isWaiting(widget) ? BLACK : main ? WHITE : theme.text, 2));
         painter->drawRect(rect.adjusted(3, 3, -3, -3));
         painter->restore();
     }
@@ -265,10 +275,13 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
     case CE_PushButton:
         if (const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option);
             button && !(button->features & QStyleOptionButton::Flat)) {
-            drawButton(*button, mTheme, painter);
+            drawButton(*button, mTheme, painter, widget);
             QStyleOptionButton label = *button;
             label.rect = subElementRect(SE_PushButtonContents, button, widget);
-            if ((button->features & QStyleOptionButton::DefaultButton) && (button->state & State_Enabled)) {
+            if (isWaiting(widget) && (button->state & State_Enabled)) {
+                label.palette.setColor(QPalette::ButtonText, BLACK);
+            }
+            else if ((button->features & QStyleOptionButton::DefaultButton) && (button->state & State_Enabled)) {
                 label.palette.setColor(QPalette::ButtonText, WHITE);
             }
             proxy()->drawControl(CE_PushButtonLabel, &label, painter, widget);

@@ -4,6 +4,8 @@
 
 struct RLMMTheme;
 
+inline const char* const PROPERTY_WAITING = "waiting";
+
 // The look of the toolkit and of all plugins: rectangles in two tones with drop shadows, in the
 // style of Material Design 2. Set on the QApplication, so plugins get it for the standard widgets
 // without doing anything:
@@ -11,6 +13,8 @@ struct RLMMTheme;
 //   QGroupBox                  a card with a title bar
 //   QPushButton                a gray button
 //   QPushButton, setDefault()  a green button, for the main action
+//   QPushButton, setProperty("waiting", true)
+//                              a yellow button, while waiting for the user to do something
 //   QIcon, setIsMask(true)     an icon in the color of the text next to it, see icons.hpp
 //
 // Widgets that are not mentioned in here look like in Qt's Fusion style, with these colors.

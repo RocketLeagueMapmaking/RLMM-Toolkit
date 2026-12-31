@@ -124,6 +124,7 @@
     <ClCompile Include="src\RLMMWidgets.cpp" />
     <ClCompile Include="src\RLMMMainWindow.cpp" />
     <ClCompile Include="src\Updater.cpp" />
+    <ClCompile Include="src\runningPrograms.cpp" />
     <ClCompile Include="src\utils.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -151,6 +152,7 @@
     <QtMoc Include="include\OutputLog.hpp" />
     <ClInclude Include="include\RLMMLogLine.hpp" />
     <ClInclude Include="include\RLMMLogWindow.hpp" />
+    <ClInclude Include="include\runningPrograms.hpp" />
     <ClInclude Include="include\utils.hpp" />
     <QtMoc Include="include\RLMMWidgets.hpp" />
     <QtMoc Include="include\RLMMSplash.hpp" />

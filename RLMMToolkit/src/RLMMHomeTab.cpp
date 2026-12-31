@@ -9,6 +9,8 @@
 
 #include "icons.hpp"
 #include "OutputLog.hpp"
+#include "RLMMStyle.hpp"
+#include "runningPrograms.hpp"
 #include "settings.hpp"
 
 namespace {
@@ -30,6 +32,8 @@ const HomeLink LINKS[] = {
     { Icons::WEBSITE, "", "RocketLeagueMapmaking.com", "https://rocketleaguemapmaking.com" },
     { Icons::GITHUB, "", "https://github.com/RocketLeagueMapmaking", "https://github.com/RocketLeagueMapmaking" },
 };
+
+const int WAIT_INTERVAL = 1000;    // Milliseconds
 
 QLabel* createText(const QString& html) {
     auto* label = new QLabel(html);
@@ -57,9 +61,9 @@ QString findFolder(const QString& path, const QString& content) {
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
     QWidget(parent),
-    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "TAGame" },
-    mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame" },
-    mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe" }
+    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "TAGame", "RocketLeague.exe" },
+    mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame", "" },
+    mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe", "blender.exe" }
 {
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(createIntroduction());
@@ -106,18 +110,26 @@ void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
     connection.edit.setPlaceholderText(QString("The folder where %1 is installed").arg(connection.program));
     connection.browseButton.setText("Browse...");
     connection.browseButton.setIcon(themeIcon(Icons::BROWSE));
+    connection.findButton.setDefault(true);    // Green
+    connection.waitTimer.setInterval(WAIT_INTERVAL);
+    setWaiting(connection, false);
     connection.problem.setWordWrap(true);
     connection.problem.hide();
 
     const int row = layout.rowCount();
     layout.addWidget(&connection.status, row, 0);
     layout.addWidget(new QLabel(connection.program + " File Path"), row, 1);
-    layout.addWidget(&connection.edit, row, 2);
+    auto* path = new QHBoxLayout();
+    layout.addLayout(path, row, 2);
+    path->addWidget(&connection.edit, 1);
+    path->addWidget(&connection.findButton);
     layout.addWidget(&connection.browseButton, row, 3);
     layout.addWidget(&connection.problem, row + 1, 2, 1, 2);
 
     readConnection(connection);
     connect(&connection.edit, &QLineEdit::editingFinished, this, [this, &connection]() { setPath(connection, connection.edit.text()); });
+    connect(&connection.findButton, &QPushButton::clicked, this, [this, &connection]() { onFindClicked(connection); });
+    connect(&connection.waitTimer, &QTimer::timeout, this, [this, &connection]() { findRunning(connection); });
     connect(&connection.browseButton, &QPushButton::clicked, this, [this, &connection]() { onBrowseClicked(connection); });
 }
 
@@ -152,6 +164,11 @@ void RLMMHomeTab::setFound(Connection& connection, bool isFound) {
     connection.isFound = isFound;
     connection.status.setIcon(isFound ? Icons::FOUND : Icons::NOT_FOUND);
     connection.status.setToolTip(connection.program + (isFound ? " found" : " not found"));
+
+    connection.findButton.setVisible(!isFound && !connection.executable.isEmpty());
+    if (isFound) {
+        setWaiting(connection, false);
+    }
 }
 
 void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
@@ -177,6 +194,46 @@ void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
     }
     setFound(connection, !folder.isEmpty());
     connection.problem.setVisible(!entered.isEmpty() && folder.isEmpty());
+}
+
+void RLMMHomeTab::setWaiting(Connection& connection, bool isWaiting) {
+    if (isWaiting) {
+        connection.waitTimer.start();
+    }
+    else {
+        connection.waitTimer.stop();
+    }
+    connection.findButton.setProperty(PROPERTY_WAITING, isWaiting);
+    connection.findButton.setText(QString(isWaiting ? "Please start %1" : "Find %1").arg(connection.program));
+    connection.findButton.setIcon(themeIcon(isWaiting ? Icons::WAITING : Icons::FIND));
+    connection.findButton.setToolTip(isWaiting ? "Click to stop waiting" : QString("Finds the folder while %1 is running").arg(connection.program));
+}
+
+// Sets the path if the program is running
+void RLMMHomeTab::findRunning(Connection& connection) {
+    const std::optional<QString> path = runningProgramPath(connection.executable);
+    if (!path) {
+        return;
+    }
+
+    setWaiting(connection, false);
+    if (!path->isEmpty()) {
+        setPath(connection, *path);
+        return;
+    }
+    const QString problem = QString("%1 is running, but Windows does not tell where it is. Please choose the folder with Browse.").arg(connection.program);
+    qCWarning(toolkitLog).noquote() << problem;
+    connection.problem.setText(problem);
+    connection.problem.show();
+}
+
+void RLMMHomeTab::onFindClicked(Connection& connection) {
+    if (connection.waitTimer.isActive()) {
+        setWaiting(connection, false);
+        return;
+    }
+    setWaiting(connection, true);
+    findRunning(connection);    // Can be running already
 }
 
 void RLMMHomeTab::onBrowseClicked(Connection& connection) {

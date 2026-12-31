@@ -6,6 +6,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QString>
+#include <QTimer>
 #include <QWidget>
 
 #include "icons.hpp"
@@ -31,20 +32,27 @@ private:
         QString program;
         QString setting;
         QString content;    // A file or folder that is always in the program's folder
+        QString executable; // To find the folder while the program is running. Empty if there is no button for that.
         QString saved{};    // The setting when it was last read or written
 
         bool isFound = false;
 
         IconLabel status{ Icons::NOT_FOUND };
         QLineEdit edit{};
+        QPushButton findButton{};      // Only there while the program is not found
         QPushButton browseButton{};
         QLabel problem{};   // Hidden if there is none
+
+        QTimer waitTimer{};            // Active while waiting for the program to be started
     };
 
     void addConnection(Connection& connection, QGridLayout& layout);
     void readConnection(Connection& connection);
     void setFound(Connection& connection, bool isFound);
     void setPath(Connection& connection, const QString& path);
+    void setWaiting(Connection& connection, bool isWaiting);
+    void findRunning(Connection& connection);
+    void onFindClicked(Connection& connection);
     void onBrowseClicked(Connection& connection);
 
     Connection mRocketLeague;
