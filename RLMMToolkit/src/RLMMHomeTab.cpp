@@ -110,10 +110,11 @@ void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
     connection.problem.hide();
 
     const int row = layout.rowCount();
-    layout.addWidget(new QLabel(connection.program + " File Path"), row, 0);
-    layout.addWidget(&connection.edit, row, 1);
-    layout.addWidget(&connection.browseButton, row, 2);
-    layout.addWidget(&connection.problem, row + 1, 1, 1, 2);
+    layout.addWidget(&connection.status, row, 0);
+    layout.addWidget(new QLabel(connection.program + " File Path"), row, 1);
+    layout.addWidget(&connection.edit, row, 2);
+    layout.addWidget(&connection.browseButton, row, 3);
+    layout.addWidget(&connection.problem, row + 1, 2, 1, 2);
 
     readConnection(connection);
     connect(&connection.edit, &QLineEdit::editingFinished, this, [this, &connection]() { setPath(connection, connection.edit.text()); });
@@ -122,8 +123,12 @@ void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
 
 void RLMMHomeTab::updateConnections() {
     for (Connection* connection : { &mRocketLeague, &mUdk, &mBlender }) {
-        // Otherwise, this would remove what was entered but not saved
-        if (connection->saved != toolkitSettings().value(connection->setting).toString()) {
+        const bool isChanged = connection->saved != toolkitSettings().value(connection->setting).toString();
+
+        // The program can be moved or installed at any time. What was entered but not saved stays as it is.
+        const bool isSaved = connection->edit.text() == QDir::toNativeSeparators(connection->saved);
+        const bool isFound = !findFolder(connection->saved, connection->content).isEmpty();
+        if (isChanged || (isSaved && isFound != connection->isFound)) {
             readConnection(*connection);
         }
     }
@@ -133,13 +138,20 @@ void RLMMHomeTab::readConnection(Connection& connection) {
     connection.saved = toolkitSettings().value(connection.setting).toString();
     connection.edit.setText(QDir::toNativeSeparators(connection.saved));
 
-    const bool isMissing = !connection.saved.isEmpty() && findFolder(connection.saved, connection.content).isEmpty();
+    setFound(connection, !findFolder(connection.saved, connection.content).isEmpty());
+    const bool isMissing = !connection.saved.isEmpty() && !connection.isFound;
     if (isMissing) {
         const QString problem = QString("%1 is not in this folder anymore.").arg(connection.program);
         qCWarning(toolkitLog).noquote() << problem << QDir::toNativeSeparators(connection.saved);
         connection.problem.setText(problem);
     }
     connection.problem.setVisible(isMissing);
+}
+
+void RLMMHomeTab::setFound(Connection& connection, bool isFound) {
+    connection.isFound = isFound;
+    connection.status.setIcon(isFound ? Icons::FOUND : Icons::NOT_FOUND);
+    connection.status.setToolTip(connection.program + (isFound ? " found" : " not found"));
 }
 
 void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
@@ -163,6 +175,7 @@ void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
         connection.edit.setText(QDir::toNativeSeparators(entered));
         connection.problem.setText(QString("Not saved. %1 is not in this folder, because there is no %2 in it.").arg(connection.program, connection.content));
     }
+    setFound(connection, !folder.isEmpty());
     connection.problem.setVisible(!entered.isEmpty() && folder.isEmpty());
 }
 
