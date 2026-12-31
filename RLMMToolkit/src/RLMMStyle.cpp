@@ -23,6 +23,8 @@ struct RLMMTheme {
     QColor field;
     QColor button;
     QColor buttonEdge;
+    QColor header;          // Titles of cards, and of the columns of tables
+    QColor headerText;
 
     QColor disabled;
     QColor disabledText;
@@ -38,18 +40,20 @@ namespace {
 const QColor GREEN("#106009");           // The two greens of the logo
 const QColor DARK_GREEN("#062604");
 const QColor TAB_EDGE("#0B4406");        // In between, to stand out from black and from the current tab
-const QColor BLACK("#000000");           // Title bars and tabs are black in both themes
+const QColor BLACK("#000000");           // Tabs are black in both themes
 const QColor DARK_GRAY("#3C3C3C");
 const QColor MEDIUM_GRAY("#8A8A8A");
 const QColor WHITE("#FFFFFF");
 
 const RLMMTheme DARK_THEME = {
     QColor("#202020"), QColor("#2D2D2D"), QColor("#3C3C3C"), QColor("#505050"), QColor("#000000"),
+    QColor("#000000"), QColor("#FFFFFF"),
     QColor("#383838"), QColor("#8A8A8A"), QColor("#FFFFFF"), QColor("#B0B0B0"), QColor("#8A8A8A"), QColor("#4CAF50"),
     160
 };
 const RLMMTheme LIGHT_THEME = {
     QColor("#DCDCDC"), QColor("#FFFFFF"), QColor("#EEEEEE"), QColor("#DCDCDC"), QColor("#424242"),
+    QColor("#DCDCDC"), QColor("#000000"),
     QColor("#E4E4E4"), QColor("#757575"), QColor("#000000"), QColor("#616161"), QColor("#000000"), QColor("#106009"),
     100
 };
@@ -361,7 +365,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
 
     case CE_HeaderSection:
     case CE_HeaderEmptyArea:
-        painter->fillRect(option->rect, BLACK);
+        painter->fillRect(option->rect, mTheme.header);
         return;
 
     case CE_HeaderLabel:
@@ -373,7 +377,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             else {
                 static_cast<QStyleOptionHeader&>(label) = *header;
             }
-            label.palette.setColor(QPalette::ButtonText, WHITE);
+            label.palette.setColor(QPalette::ButtonText, mTheme.headerText);
             QProxyStyle::drawControl(element, &label, painter, widget);
             return;
         }
@@ -456,11 +460,11 @@ void RLMMStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
     const QRect card = box->rect.marginsRemoved(shadowMargins(CARD_ELEVATION));
     drawShadow(painter, mTheme, card, CARD_ELEVATION);
     painter->fillRect(card, mTheme.card);
-    painter->fillRect(QRect(card.topLeft(), QSize(card.width(), titleHeight(*box, widget))), BLACK);
+    painter->fillRect(QRect(card.topLeft(), QSize(card.width(), titleHeight(*box, widget))), mTheme.header);
 
     painter->save();
     painter->setFont(titleFont(widget));
-    painter->setPen(box->state & State_Enabled ? WHITE : MEDIUM_GRAY);
+    painter->setPen(box->state & State_Enabled ? mTheme.headerText : mTheme.disabledText);
     painter->drawText(subControlRect(CC_GroupBox, box, SC_GroupBoxLabel, widget),
         Qt::AlignVCenter | Qt::AlignLeft | Qt::TextShowMnemonic, box->text);
     painter->restore();

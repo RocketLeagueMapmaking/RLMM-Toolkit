@@ -8,7 +8,7 @@ struct RLMMTheme;
 // style of Material Design 2. Set on the QApplication, so plugins get it for the standard widgets
 // without doing anything:
 //
-//   QGroupBox                  a card with a black title
+//   QGroupBox                  a card with a title bar
 //   QPushButton                a gray button
 //   QPushButton, setDefault()  a green button, for the main action
 //   QIcon, setIsMask(true)     an icon in the color of the text next to it, see icons.hpp
