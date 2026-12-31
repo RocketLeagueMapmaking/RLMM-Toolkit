@@ -61,7 +61,7 @@ QString findFolder(const QString& path, const QString& content) {
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
     QWidget(parent),
-    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "TAGame", "RocketLeague.exe" },
+    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "Binaries/Win64/RocketLeague.exe", "RocketLeague.exe" },
     mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame", "" },
     mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe", "blender.exe" }
 {
@@ -148,9 +148,15 @@ void RLMMHomeTab::updateConnections() {
 
 void RLMMHomeTab::readConnection(Connection& connection) {
     connection.saved = toolkitSettings().value(connection.setting).toString();
+    const QString folder = findFolder(connection.saved, connection.content);
+    if (!folder.isEmpty() && folder != connection.saved) {
+        // It was a folder inside of the program's folder
+        toolkitSettings().setValue(connection.setting, folder);
+        connection.saved = folder;
+    }
     connection.edit.setText(QDir::toNativeSeparators(connection.saved));
 
-    setFound(connection, !findFolder(connection.saved, connection.content).isEmpty());
+    setFound(connection, !folder.isEmpty());
     const bool isMissing = !connection.saved.isEmpty() && !connection.isFound;
     if (isMissing) {
         const QString problem = QString("%1 is not in this folder anymore.").arg(connection.program);
@@ -190,7 +196,7 @@ void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
     }
     else {
         connection.edit.setText(QDir::toNativeSeparators(entered));
-        connection.problem.setText(QString("Not saved. %1 is not in this folder, because there is no %2 in it.").arg(connection.program, connection.content));
+        connection.problem.setText(QString("Not saved. %1 is not in this folder, because there is no %2 in it.").arg(connection.program, QDir::toNativeSeparators(connection.content)));
     }
     setFound(connection, !folder.isEmpty());
     connection.problem.setVisible(!entered.isEmpty() && folder.isEmpty());

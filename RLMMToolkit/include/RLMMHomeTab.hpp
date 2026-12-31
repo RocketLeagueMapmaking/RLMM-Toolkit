@@ -31,7 +31,7 @@ private:
     struct Connection {
         QString program;
         QString setting;
-        QString content;    // A file or folder that is always in the program's folder
+        QString content;    // A file or folder that is in the program's folder, and not in the ones inside of it
         QString executable; // To find the folder while the program is running. Empty if there is no button for that.
         QString saved{};    // The setting when it was last read or written
 
