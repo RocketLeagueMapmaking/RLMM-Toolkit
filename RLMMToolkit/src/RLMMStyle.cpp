@@ -9,6 +9,7 @@
 #include <QPalette>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTabBar>
 #include <QtMath>
 
 #include "filepaths.hpp"
@@ -107,6 +108,13 @@ QColor blend(const QColor& color, const QBrush& brush) {
     const double opacity = top.alphaF();
     const auto mix = [opacity](int from, int to) { return qRound(from + (to - from) * opacity); };
     return QColor(mix(color.red(), top.red()), mix(color.green(), top.green()), mix(color.blue(), top.blue()));
+}
+
+// Of a tab that is not open, from PluginManager::setTabBackground()
+QBrush tabBackground(const QStyleOption* option, const QWidget* widget) {
+    const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option);
+    const auto* tabs = qobject_cast<const QTabBar*>(widget);
+    return tab && tabs ? tabs->tabData(tab->tabIndex).value<QBrush>() : QBrush();
 }
 
 bool isWaiting(const QWidget* widget) {
@@ -363,7 +371,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             painter->fillRect(option->rect, GREEN);
         }
         else {
-            painter->fillRect(option->rect, option->state & State_MouseOver ? DARK_GRAY : BLACK);
+            painter->fillRect(option->rect, blend(option->state & State_MouseOver ? DARK_GRAY : BLACK, tabBackground(option, widget)));
         }
         // Like the edge of buttons
         painter->fillRect(QRect(option->rect.topLeft(), QSize(BUTTON_EDGE, option->rect.height())),

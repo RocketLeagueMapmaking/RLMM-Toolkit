@@ -32,7 +32,7 @@ private:
         QString repo;
         QPushButton* install = nullptr;
         QPushButton* uninstall = nullptr;
-        QVariantAnimation* flash = nullptr;    // Of its background, once a new version is there
+        QVariantAnimation* flash = nullptr;    // Of its background and its tab, once a new version is there
         bool busy = false;
         QString loadedFrom;     // Not the installed version after an update, empty if not loaded
         QString note;           // Shown instead of the usual status, with its icon

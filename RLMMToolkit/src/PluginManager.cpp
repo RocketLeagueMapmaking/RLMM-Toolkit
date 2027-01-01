@@ -145,6 +145,16 @@ void PluginManager::tabOpened(const QWidget* tab) {
     }
 }
 
+void PluginManager::setTabBackground(const QString& directory, const QBrush& background) {
+    const QString path = QDir(directory).canonicalPath();
+    for (const LoadedPlugin& plugin : mPlugins) {
+        if (canonicalPath(*plugin.loader) == path) {
+            mTabs.tabBar()->setTabData(mTabs.indexOf(plugin.tab), background);    // For RLMMStyle
+        }
+    }
+    mTabs.tabBar()->update();
+}
+
 QObject* PluginManager::findPlugin(const QString& id) const {
     for (const LoadedPlugin& plugin : mPlugins) {
         if (plugin.info.id.compare(id, Qt::CaseInsensitive) == 0) {

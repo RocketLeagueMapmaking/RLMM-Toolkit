@@ -1,4 +1,5 @@
 #pragma once
+#include <QBrush>
 #include <QTabWidget>
 #include <QList>
 #include <QString>
@@ -49,6 +50,9 @@ public:
     PluginInfo plugin(const QString& directory) const;
 
     void tabOpened(const QWidget* tab);
+
+    // The background of the tabs of the plugins from this directory, while they are not open
+    void setTabBackground(const QString& directory, const QBrush& background);
 
     // The plugin with this ID, or null if it is not loaded. What it can do is up to that plugin.
     Q_INVOKABLE QObject* findPlugin(const QString& id) const;

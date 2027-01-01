@@ -17,12 +17,19 @@ namespace {
 const int ICON_SIZE = 16;
 const int FLASH_MS = 1000;
 const double FLASH_OPACITY = 0.5;    // So that the text stays readable
+const double FLASH_TAB_OPACITY = 0.75;    // Tabs are black, and the current one is dark green
 
 enum Column { PluginColumn, InstalledColumn, LatestColumn, StatusColumn, InstallColumn, UninstallColumn, ColumnCount };
 
 // The app itself may be in Program Files, where it cannot write.
 QString pluginDirectory() {
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/plugins";
+}
+
+QBrush flashBrush(double opacity) {
+    QColor color = LOGO_GREEN;
+    color.setAlphaF(opacity);
+    return color.alpha() > 0 ? QBrush(color) : QBrush();
 }
 
 }
@@ -209,15 +216,16 @@ QVariantAnimation* RLMMPluginManagerTab::createFlash(const QString& repo) {
     auto* flash = new QVariantAnimation(this);
     flash->setDuration(FLASH_MS);
     flash->setStartValue(0.0);
-    flash->setKeyValueAt(0.1, FLASH_OPACITY);
-    flash->setKeyValueAt(0.5, FLASH_OPACITY);
+    flash->setKeyValueAt(0.1, 1.0);
+    flash->setKeyValueAt(0.5, 1.0);
     flash->setEndValue(0.0);
-    connect(flash, &QVariantAnimation::valueChanged, this, [this, repo](const QVariant& opacity) {
-        QColor color = LOGO_GREEN;
-        color.setAlphaF(opacity.toFloat());
-        const QBrush background = color.alpha() > 0 ? QBrush(color) : QBrush();
+    connect(flash, &QVariantAnimation::valueChanged, this, [this, repo](const QVariant& strength) {
+        const int index = indexOf(repo);
         for (int column = 0; column < ColumnCount; ++column) {
-            mTable.item(indexOf(repo), column)->setBackground(background);
+            mTable.item(index, column)->setBackground(flashBrush(FLASH_OPACITY * strength.toDouble()));
+        }
+        if (!mRows[index].loadedFrom.isEmpty()) {
+            mPluginManager.setTabBackground(mRows[index].loadedFrom, flashBrush(FLASH_TAB_OPACITY * strength.toDouble()));
         }
         });
     return flash;
