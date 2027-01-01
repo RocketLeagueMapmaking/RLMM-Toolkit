@@ -30,6 +30,8 @@ const QList<DefaultPlugin> DEFAULT_PLUGINS = {
     { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Classes", "Dummy Classes" },
     { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Assets", "Dummy Assets" },
     { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Installer", "UDK Installer" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Expander", "UDK Expander" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Map-Template-Manager", "Map Templates" },
 };
 
 const char* const STATE_FILE = "installed.json";
