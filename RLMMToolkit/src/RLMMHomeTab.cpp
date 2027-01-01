@@ -7,7 +7,10 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 
+#include <utility>
+
 #include "icons.hpp"
+#include "installedPrograms.hpp"
 #include "OutputLog.hpp"
 #include "RLMMStyle.hpp"
 #include "runningPrograms.hpp"
@@ -61,7 +64,7 @@ QString findFolder(const QString& path, const QString& content) {
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
     QWidget(parent),
-    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "Binaries/Win64/RocketLeague.exe", "RocketLeague.exe" },
+    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "Binaries/Win64/RocketLeague.exe", "RocketLeague.exe", installedRocketLeagueFolders },
     mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame", "" },
     mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe", "blender.exe" }
 {
@@ -108,6 +111,13 @@ QGroupBox* RLMMHomeTab::createConnections() {
 
 void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
     connection.edit.setPlaceholderText(QString("The folder where %1 is installed").arg(connection.program));
+    connection.installations.setEditable(true);
+    connection.installations.setInsertPolicy(QComboBox::NoInsert);
+    connection.installations.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);    // Not as wide as the paths
+    connection.installations.lineEdit()->setPlaceholderText("Select a folder");
+    connection.installations.setFocusPolicy(Qt::StrongFocus);
+    connection.installations.installEventFilter(this);
+    connection.installations.hide();
     connection.browseButton.setText("Browse...");
     connection.browseButton.setIcon(themeIcon(Icons::BROWSE));
     connection.findButton.setDefault(true);    // Green
@@ -122,12 +132,17 @@ void RLMMHomeTab::addConnection(Connection& connection, QGridLayout& layout) {
     auto* path = new QHBoxLayout();
     layout.addLayout(path, row, 2);
     path->addWidget(&connection.edit, 1);
+    path->addWidget(&connection.installations, 1);
     path->addWidget(&connection.findButton);
     layout.addWidget(&connection.browseButton, row, 3);
     layout.addWidget(&connection.problem, row + 1, 2, 1, 2);
 
     readConnection(connection);
-    connect(&connection.edit, &QLineEdit::editingFinished, this, [this, &connection]() { setPath(connection, connection.edit.text()); });
+    findInstalled(connection);
+    const auto onEdited = [this, &connection]() { setPath(connection, shownPath(connection)); };
+    connect(&connection.edit, &QLineEdit::editingFinished, this, onEdited);
+    connect(connection.installations.lineEdit(), &QLineEdit::editingFinished, this, onEdited);
+    connect(&connection.installations, &QComboBox::activated, this, onEdited);
     connect(&connection.findButton, &QPushButton::clicked, this, [this, &connection]() { onFindClicked(connection); });
     connect(&connection.waitTimer, &QTimer::timeout, this, [this, &connection]() { findRunning(connection); });
     connect(&connection.browseButton, &QPushButton::clicked, this, [this, &connection]() { onBrowseClicked(connection); });
@@ -138,7 +153,7 @@ void RLMMHomeTab::updateConnections() {
         const bool isChanged = connection->saved != toolkitSettings().value(connection->setting).toString();
 
         // The program can be moved or installed at any time. What was entered but not saved stays as it is.
-        const bool isSaved = connection->edit.text() == QDir::toNativeSeparators(connection->saved);
+        const bool isSaved = shownPath(*connection) == QDir::toNativeSeparators(connection->saved);
         const bool isFound = !findFolder(connection->saved, connection->content).isEmpty();
         if (isChanged || (isSaved && isFound != connection->isFound)) {
             readConnection(*connection);
@@ -154,7 +169,7 @@ void RLMMHomeTab::readConnection(Connection& connection) {
         toolkitSettings().setValue(connection.setting, folder);
         connection.saved = folder;
     }
-    connection.edit.setText(QDir::toNativeSeparators(connection.saved));
+    showPath(connection, connection.saved);
 
     setFound(connection, !folder.isEmpty());
     const bool isMissing = !connection.saved.isEmpty() && !connection.isFound;
@@ -185,6 +200,7 @@ void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
     if (entered.isEmpty()) {
         toolkitSettings().remove(connection.setting);
         connection.saved.clear();
+        connection.problem.setText(QString("%1 is installed in several folders. Please select one of them.").arg(connection.program));
     }
     else if (!folder.isEmpty()) {
         if (folder != connection.saved) {
@@ -192,14 +208,68 @@ void RLMMHomeTab::setPath(Connection& connection, const QString& path) {
         }
         toolkitSettings().setValue(connection.setting, folder);
         connection.saved = folder;
-        connection.edit.setText(QDir::toNativeSeparators(folder));
+        showPath(connection, folder);
+        findInstalled(connection);    // This one can be new
     }
     else {
-        connection.edit.setText(QDir::toNativeSeparators(entered));
+        showPath(connection, entered);
         connection.problem.setText(QString("Not saved. %1 is not in this folder, because there is no %2 in it.").arg(connection.program, QDir::toNativeSeparators(connection.content)));
     }
     setFound(connection, !folder.isEmpty());
-    connection.problem.setVisible(!entered.isEmpty() && folder.isEmpty());
+    connection.problem.setVisible(folder.isEmpty() && (!entered.isEmpty() || hasChoice(connection)));
+}
+
+// ---------- installed programs ----------
+
+QString RLMMHomeTab::shownPath(const Connection& connection) {
+    return hasChoice(connection) ? connection.installations.currentText() : connection.edit.text();
+}
+
+void RLMMHomeTab::showPath(Connection& connection, const QString& path) {
+    connection.edit.setText(QDir::toNativeSeparators(path));
+    connection.installations.setEditText(QDir::toNativeSeparators(path));
+}
+
+// Never replaces a path that is already set. If there is none and the program is only installed once, this is the right one.
+void RLMMHomeTab::findInstalled(Connection& connection) {
+    if (!connection.installedFolders) {
+        return;
+    }
+    // Also those that are not in the lists of the launchers, which were selected before
+    QStringList paths = connection.installedFolders();
+    paths.append(connection.saved);
+    for (int i = 0; i < connection.installations.count(); ++i) {
+        paths.append(connection.installations.itemText(i));
+    }
+    QStringList folders;
+    for (const QString& path : std::as_const(paths)) {
+        const QString folder = QDir::toNativeSeparators(findFolder(QDir::fromNativeSeparators(path), connection.content));
+        if (!folder.isEmpty() && !folders.contains(folder, Qt::CaseInsensitive)) {
+            folders.append(folder);
+        }
+    }
+
+    const QString shown = shownPath(connection);
+    connection.installations.clear();
+    connection.installations.addItems(folders);
+    connection.installations.setCurrentIndex(-1);
+    connection.edit.setVisible(!hasChoice(connection));
+    connection.installations.setVisible(hasChoice(connection));
+    showPath(connection, shown);
+
+    if (connection.saved.isEmpty() && shown.isEmpty()) {
+        setPath(connection, folders.size() == 1 ? folders.first() : QString());
+    }
+}
+
+// The wheel would change the path if the mouse happens to be on it
+bool RLMMHomeTab::eventFilter(QObject* watched, QEvent* event) {
+    const auto* widget = qobject_cast<const QWidget*>(watched);
+    if (event->type() == QEvent::Wheel && widget && !widget->hasFocus()) {
+        event->ignore();
+        return true;
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void RLMMHomeTab::setWaiting(Connection& connection, bool isWaiting) {
@@ -212,7 +282,9 @@ void RLMMHomeTab::setWaiting(Connection& connection, bool isWaiting) {
     connection.findButton.setProperty(PROPERTY_WAITING, isWaiting);
     connection.findButton.setText(QString(isWaiting ? "Please start %1" : "Find %1").arg(connection.program));
     connection.findButton.setIcon(themeIcon(isWaiting ? Icons::WAITING : Icons::FIND));
-    connection.findButton.setToolTip(isWaiting ? "Click to stop waiting" : QString("Finds the folder while %1 is running").arg(connection.program));
+    const QString running = QString("Finds the folder while %1 is running").arg(connection.program);
+    connection.findButton.setToolTip(isWaiting ? "Click to stop waiting"
+        : connection.installedFolders ? "Looks in the lists of Steam and the Epic Games Launcher. If it is not in there:\n" + running : running);
 }
 
 // Sets the path if the program is running
@@ -236,6 +308,18 @@ void RLMMHomeTab::findRunning(Connection& connection) {
 void RLMMHomeTab::onFindClicked(Connection& connection) {
     if (connection.waitTimer.isActive()) {
         setWaiting(connection, false);
+        return;
+    }
+    findInstalled(connection);
+    if (connection.isFound) {
+        return;
+    }
+    if (hasChoice(connection)) {
+        connection.installations.showPopup();
+        return;
+    }
+    if (connection.installations.count() == 1) {
+        setPath(connection, connection.installations.itemText(0));
         return;
     }
     setWaiting(connection, true);

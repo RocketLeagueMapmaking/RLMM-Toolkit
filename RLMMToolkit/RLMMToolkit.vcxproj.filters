@@ -50,6 +50,9 @@
     <ClCompile Include="src\RLMMLogWindow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\installedPrograms.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\runningPrograms.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -119,6 +122,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\version.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\installedPrograms.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\runningPrograms.hpp">

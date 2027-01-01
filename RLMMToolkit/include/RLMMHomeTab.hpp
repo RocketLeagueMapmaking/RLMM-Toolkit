@@ -1,11 +1,14 @@
 #pragma once
 
+#include <QComboBox>
+#include <QEvent>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QWidget>
 
@@ -22,6 +25,9 @@ public:
     // Plugins can change the paths as well
     void updateConnections();
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     QGroupBox* createIntroduction();
     QGroupBox* createLinks();
@@ -33,12 +39,14 @@ private:
         QString setting;
         QString content;    // A file or folder that is in the program's folder, and not in the ones inside of it
         QString executable; // To find the folder while the program is running. Empty if there is no button for that.
+        QStringList (*installedFolders)() = nullptr;    // To find it without that. Null if it is not known how
         QString saved{};    // The setting when it was last read or written
 
         bool isFound = false;
 
         IconLabel status{ Icons::NOT_FOUND };
         QLineEdit edit{};
+        QComboBox installations{};     // Instead of edit, if the program is installed in several folders
         QPushButton findButton{};      // Only there while the program is not found
         QPushButton browseButton{};
         QLabel problem{};   // Hidden if there is none
@@ -48,6 +56,10 @@ private:
 
     void addConnection(Connection& connection, QGridLayout& layout);
     void readConnection(Connection& connection);
+    static bool hasChoice(const Connection& connection) { return connection.installations.count() > 1; }
+    static QString shownPath(const Connection& connection);
+    void showPath(Connection& connection, const QString& path);
+    void findInstalled(Connection& connection);
     void setFound(Connection& connection, bool isFound);
     void setPath(Connection& connection, const QString& path);
     void setWaiting(Connection& connection, bool isWaiting);
