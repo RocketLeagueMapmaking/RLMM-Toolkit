@@ -11,6 +11,7 @@
 
 #include "icons.hpp"
 #include "installedPrograms.hpp"
+#include "modifiedMaps.hpp"
 #include "OutputLog.hpp"
 #include "RLMMStyle.hpp"
 #include "runningPrograms.hpp"
@@ -60,11 +61,17 @@ QString findFolder(const QString& path, const QString& content) {
     return {};
 }
 
+QString modifiedMapsWarning(const QString& rocketLeagueFolder) {
+    const QStringList maps = modifiedMaps(rocketLeagueFolder);
+    return maps.isEmpty() ? QString() : maps.join(" and ") + (maps.size() == 1 ? " has" : " have")
+        + " been modified. To undo this, verify Rocket League's files in Steam or the Epic Games Launcher";
+}
+
 }
 
 RLMMHomeTab::RLMMHomeTab(QWidget* parent) :
     QWidget(parent),
-    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "Binaries/Win64/RocketLeague.exe", "RocketLeague.exe", installedRocketLeagueFolders },
+    mRocketLeague{ "Rocket League", SETTING_ROCKET_LEAGUE_PATH, "Binaries/Win64/RocketLeague.exe", "RocketLeague.exe", installedRocketLeagueFolders, modifiedMapsWarning },
     mUdk{ "UDK", SETTING_UDK_PATH, "UDKGame", "" },
     mBlender{ "Blender", SETTING_BLENDER_PATH, "blender.exe", "blender.exe" }
 {
@@ -158,7 +165,18 @@ void RLMMHomeTab::updateConnections() {
         if (isChanged || (isSaved && isFound != connection->isFound)) {
             readConnection(*connection);
         }
+        else {
+            showStatus(*connection);    // There can be something new to look at
+        }
     }
+}
+
+// When the user comes back from another program, which can have changed something
+bool RLMMHomeTab::event(QEvent* event) {
+    if (event->type() == QEvent::WindowActivate) {
+        updateConnections();
+    }
+    return QWidget::event(event);
 }
 
 void RLMMHomeTab::readConnection(Connection& connection) {
@@ -183,13 +201,23 @@ void RLMMHomeTab::readConnection(Connection& connection) {
 
 void RLMMHomeTab::setFound(Connection& connection, bool isFound) {
     connection.isFound = isFound;
-    connection.status.setIcon(isFound ? Icons::FOUND : Icons::NOT_FOUND);
-    connection.status.setToolTip(connection.program + (isFound ? " found" : " not found"));
+    showStatus(connection);
 
     connection.findButton.setVisible(!isFound && !connection.executable.isEmpty());
     if (isFound) {
         setWaiting(connection, false);
     }
+}
+
+void RLMMHomeTab::showStatus(Connection& connection) {
+    if (!connection.isFound) {
+        connection.status.setIcon(Icons::NOT_FOUND, STATE_RED);
+        connection.status.setToolTip(connection.program + " not found");
+        return;
+    }
+    const QString warning = connection.warning ? connection.warning(connection.saved) : QString();
+    connection.status.setIcon(warning.isEmpty() ? Icons::FOUND : Icons::FOUND_WARNING, warning.isEmpty() ? STATE_GREEN : STATE_YELLOW);
+    connection.status.setToolTip(warning.isEmpty() ? connection.program + " found" : warning);
 }
 
 void RLMMHomeTab::setPath(Connection& connection, const QString& path) {

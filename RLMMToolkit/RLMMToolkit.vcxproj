@@ -118,6 +118,7 @@
     <ClCompile Include="src\RLMMSplash.cpp" />
     <ClCompile Include="src\RLMMStyle.cpp" />
     <ClCompile Include="src\icons.cpp" />
+    <ClCompile Include="src\modifiedMaps.cpp" />
     <ClCompile Include="src\OutputLog.cpp" />
     <ClCompile Include="src\RLMMLogLine.cpp" />
     <ClCompile Include="src\RLMMLogWindow.cpp" />
@@ -150,6 +151,7 @@
     <ClInclude Include="include\RLMMStyle.hpp" />
     <ClInclude Include="include\settings.hpp" />
     <ClInclude Include="include\icons.hpp" />
+    <ClInclude Include="include\modifiedMaps.hpp" />
     <QtMoc Include="include\OutputLog.hpp" />
     <ClInclude Include="include\RLMMLogLine.hpp" />
     <ClInclude Include="include\RLMMLogWindow.hpp" />

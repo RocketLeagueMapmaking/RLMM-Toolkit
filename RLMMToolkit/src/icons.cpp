@@ -82,12 +82,13 @@ IconLabel::IconLabel(Icons16 id, QWidget* parent) :
     setFixedSize(16, 16);
 }
 
-void IconLabel::setIcon(Icons16 id) {
+void IconLabel::setIcon(Icons16 id, const QColor& color) {
     mIcon = themeIcon(id);
+    mColor = color;
     update();
 }
 
 void IconLabel::paintEvent(QPaintEvent*) {
     QPainter painter(this);
-    tintedIcon(mIcon, palette().color(QPalette::WindowText)).paint(&painter, rect());
+    tintedIcon(mIcon, mColor.isValid() ? mColor : palette().color(QPalette::WindowText)).paint(&painter, rect());
 }

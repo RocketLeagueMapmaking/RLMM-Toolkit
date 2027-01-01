@@ -26,6 +26,7 @@ public:
     void updateConnections();
 
 protected:
+    bool event(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -40,6 +41,7 @@ private:
         QString content;    // A file or folder that is in the program's folder, and not in the ones inside of it
         QString executable; // To find the folder while the program is running. Empty if there is no button for that.
         QStringList (*installedFolders)() = nullptr;    // To find it without that. Null if it is not known how
+        QString (*warning)(const QString& folder) = nullptr;    // What to look at, or an empty string. Null if there is no such check
         QString saved{};    // The setting when it was last read or written
 
         bool isFound = false;
@@ -61,6 +63,7 @@ private:
     void showPath(Connection& connection, const QString& path);
     void findInstalled(Connection& connection);
     void setFound(Connection& connection, bool isFound);
+    void showStatus(Connection& connection);
     void setPath(Connection& connection, const QString& path);
     void setWaiting(Connection& connection, bool isWaiting);
     void findRunning(Connection& connection);
