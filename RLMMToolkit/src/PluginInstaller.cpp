@@ -21,17 +21,18 @@ namespace {
 
 struct DefaultPlugin {
     QString repo;     // "owner/name"
-    QString title;    // Until the plugin is installed, its manifest is not known
+    QString id;       // The same as in its manifest, which is not known until the plugin is installed
+    QString title;
 };
 
-// These are always listed, also when they are not installed.
+// These are always listed, also when they are not installed. Their tabs have the same order until the user drags them.
 const QList<DefaultPlugin> DEFAULT_PLUGINS = {
-    { "RocketLeagueMapmaking/RLMM-Toolkit-RLUPKTool", "RLUPKTool" },
-    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Classes", "Dummy Classes" },
-    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Assets", "Dummy Assets" },
-    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Installer", "UDK Installer" },
-    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Expander", "UDK Expander" },
-    { "RocketLeagueMapmaking/RLMM-Toolkit-Map-Template-Manager", "Map Templates" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Installer", "UdkInstaller", "UDK Installer" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-RLUPKTool", "RLUPKTool", "RLUPKTool" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Classes", "DummyClasses", "Dummy Classes" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Dummy-Assets", "DummyAssets", "Dummy Assets" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-Map-Template-Manager", "MapTemplateManager", "Map Templates" },
+    { "RocketLeagueMapmaking/RLMM-Toolkit-UDK-Expander", "UdkExpander", "UDK Expander" },
 };
 
 const char* const STATE_FILE = "installed.json";
@@ -103,11 +104,13 @@ PluginInstaller::PluginInstaller(QNetworkAccessManager& networkManager, const QS
         qCWarning(toolkitLog).noquote() << "Could not read the list of installed plugins," << QDir::toNativeSeparators(mDir.filePath(STATE_FILE));
     }
 
+    // The default ones come first
+    QList<Plugin> defaults;
     for (const DefaultPlugin& plugin : DEFAULT_PLUGINS) {
-        if (indexOf(plugin.repo) < 0) {
-            mPlugins.append(Plugin{ plugin.repo, {}, {} });
-        }
+        const int index = indexOf(plugin.repo);
+        defaults.append(index < 0 ? Plugin{ plugin.repo, {}, {} } : mPlugins.takeAt(index));
     }
+    mPlugins = defaults + mPlugins;
 }
 
 // ---------- repos ----------
@@ -153,6 +156,14 @@ QString PluginInstaller::defaultTitle(const QString& repo) {
         }
     }
     return {};
+}
+
+QStringList PluginInstaller::defaultIds() {
+    QStringList ids;
+    for (const DefaultPlugin& plugin : DEFAULT_PLUGINS) {
+        ids.append(plugin.id);
+    }
+    return ids;
 }
 
 int PluginInstaller::indexOf(const QString& repo) const {

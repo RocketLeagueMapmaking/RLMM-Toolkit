@@ -166,9 +166,10 @@ QObject* PluginManager::findPlugin(const QString& id) const {
 
 // ---------- the order of the tabs ----------
 
-// Where the user has dragged this plugin's tab to, or the end.
+// Where the user has dragged this plugin's tab to, or its default place, or the end.
 int PluginManager::tabIndex(const QString& id) const {
-    const QStringList order = toolkitSettings().value(SETTING_TAB_ORDER).toStringList();
+    QStringList order = toolkitSettings().value(SETTING_TAB_ORDER).toStringList() + mDefaultTabOrder;
+    order.removeDuplicates();
     const qsizetype place = order.indexOf(id);
     int index = mTabs.count();
     if (place < 0) {

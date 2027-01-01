@@ -43,6 +43,7 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
     mAddButton("Add", this),
     mCheckButton("Check for updates", this)
 {
+    mPluginManager.setDefaultTabOrder(PluginInstaller::defaultIds());
     setUpTable();
 
     mCheckButton.setDefault(true);

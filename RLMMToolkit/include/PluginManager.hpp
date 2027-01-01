@@ -3,6 +3,7 @@
 #include <QTabWidget>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 
 class QPluginLoader;
@@ -37,6 +38,9 @@ public:
 
     explicit PluginManager(QTabWidget& tabs, QObject* parent = nullptr);
     ~PluginManager();
+
+    // The IDs of plugins whose tabs come first, in this order, until the user drags them somewhere else
+    void setDefaultTabOrder(const QStringList& ids) { mDefaultTabOrder = ids; }
 
     // Returns why no plugin could be loaded, or an empty string if at least one was. The version and
     // the readme are used instead of those in the manifest, unless they are empty.
@@ -78,5 +82,6 @@ private:
     void saveTabOrder();
 
     QTabWidget& mTabs;
+    QStringList mDefaultTabOrder;
     QList<LoadedPlugin> mPlugins;
 };

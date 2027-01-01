@@ -7,6 +7,7 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 
 #include <functional>
@@ -38,6 +39,7 @@ public:
     static bool isLocal(const QString& repo);
     static bool isDefault(const QString& repo);
     static QString defaultTitle(const QString& repo);    // Empty for all other plugins
+    static QStringList defaultIds();
 
     const QList<Plugin>& plugins() const { return mPlugins; }
     Plugin plugin(const QString& repo) const;
