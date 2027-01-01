@@ -98,6 +98,17 @@ void drawShadow(QPainter* painter, const RLMMTheme& theme, const QRectF& rect, d
     painter->restore();
 }
 
+// The color with the brush on top of it, which can be transparent
+QColor blend(const QColor& color, const QBrush& brush) {
+    if (brush.style() == Qt::NoBrush) {
+        return color;
+    }
+    const QColor top = brush.color();
+    const double opacity = top.alphaF();
+    const auto mix = [opacity](int from, int to) { return qRound(from + (to - from) * opacity); };
+    return QColor(mix(color.red(), top.red()), mix(color.green(), top.green()), mix(color.blue(), top.blue()));
+}
+
 bool isWaiting(const QWidget* widget) {
     return widget && widget->property(PROPERTY_WAITING).toBool();
 }
@@ -405,7 +416,7 @@ void RLMMStyle::drawControl(ControlElement element, const QStyleOption* option, 
             // Links and buttons are still visible on this gray. The edge is what is green about it
             QStyleOptionViewItem copy = *item;
             copy.icon = tintedIcon(item->icon, item->state & State_Enabled ? mTheme.text : mTheme.disabledText);
-            copy.palette.setColor(QPalette::Highlight, mTheme.field);
+            copy.palette.setColor(QPalette::Highlight, blend(mTheme.field, item->backgroundBrush));
             copy.palette.setColor(QPalette::HighlightedText, mTheme.text);
             QProxyStyle::drawControl(element, &copy, painter, widget);
             if ((item->state & State_Selected) && item->index.column() == 0) {

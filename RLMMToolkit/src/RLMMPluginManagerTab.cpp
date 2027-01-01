@@ -15,6 +15,8 @@
 namespace {
 
 const int ICON_SIZE = 16;
+const int FLASH_MS = 1000;
+const double FLASH_OPACITY = 0.5;    // So that the text stays readable
 
 enum Column { PluginColumn, InstalledColumn, LatestColumn, StatusColumn, InstallColumn, UninstallColumn, ColumnCount };
 
@@ -181,7 +183,7 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     link->setOpenExternalLinks(true);
     link->setContentsMargins(6, 0, 6, 0);
     mTable.setCellWidget(index, PluginColumn, link);
-    for (int column : { InstalledColumn, LatestColumn, StatusColumn }) {
+    for (int column = 0; column < ColumnCount; ++column) {
         mTable.setItem(index, column, new QTableWidgetItem());
     }
 
@@ -189,6 +191,7 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     row.repo = repo;
     row.install = new QPushButton("Install");
     row.uninstall = new QPushButton("Uninstall");
+    row.flash = createFlash(repo);
     mTable.setCellWidget(index, InstallColumn, row.install);
     mTable.setCellWidget(index, UninstallColumn, row.uninstall);
     for (QWidget* widget : std::initializer_list<QWidget*>{ link, row.install, row.uninstall }) {
@@ -199,6 +202,25 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
 
     mRows.append(row);
     updateRow(index);
+}
+
+// Turns green, stays like that for a moment, and fades
+QVariantAnimation* RLMMPluginManagerTab::createFlash(const QString& repo) {
+    auto* flash = new QVariantAnimation(this);
+    flash->setDuration(FLASH_MS);
+    flash->setStartValue(0.0);
+    flash->setKeyValueAt(0.1, FLASH_OPACITY);
+    flash->setKeyValueAt(0.5, FLASH_OPACITY);
+    flash->setEndValue(0.0);
+    connect(flash, &QVariantAnimation::valueChanged, this, [this, repo](const QVariant& opacity) {
+        QColor color = LOGO_GREEN;
+        color.setAlphaF(opacity.toFloat());
+        const QBrush background = color.alpha() > 0 ? QBrush(color) : QBrush();
+        for (int column = 0; column < ColumnCount; ++column) {
+            mTable.item(indexOf(repo), column)->setBackground(background);
+        }
+        });
+    return flash;
 }
 
 // The title of most plugins is only known while they are loaded. Until then, this shows where they come from.
@@ -364,6 +386,11 @@ void RLMMPluginManagerTab::onInstalled(const QString& repo) {
         row.noteIcon = Icons::STATUS_RESTART;
     }
     updateRow(index);
+
+    if (!row.loadedFrom.isEmpty()) {
+        row.flash->stop();    // Of the version before
+        row.flash->start();
+    }
 }
 
 void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
@@ -372,6 +399,7 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
 
     if (!mInstaller.plugin(repo).isInstalled()) {
         mInstaller.remove(repo);
+        delete row.flash;
         mRows.removeAt(index);
         mTable.removeRow(index);
         return;

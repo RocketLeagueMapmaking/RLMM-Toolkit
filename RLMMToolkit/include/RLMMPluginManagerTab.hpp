@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QString>
 #include <QTableWidget>
+#include <QVariantAnimation>
 #include <QWidget>
 
 #include "PluginInstaller.hpp"
@@ -31,6 +32,7 @@ private:
         QString repo;
         QPushButton* install = nullptr;
         QPushButton* uninstall = nullptr;
+        QVariantAnimation* flash = nullptr;    // Of its background, once a new version is there
         bool busy = false;
         QString loadedFrom;     // Not the installed version after an update, empty if not loaded
         QString note;           // Shown instead of the usual status, with its icon
@@ -40,6 +42,7 @@ private:
     int indexOf(const QString& repo) const;
     void setUpTable();
     void addRow(const QString& repo);
+    QVariantAnimation* createFlash(const QString& repo);
     void updateRow(int index, const QString& message = {}, Icons16 icon = Icons16::None);
     void loadPlugin(Row& row);
     void loadDuplicate();
