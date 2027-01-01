@@ -23,7 +23,7 @@ RLMMMainWindow::RLMMMainWindow(QNetworkAccessManager& networkManager, const Outp
     mHomeTab(this),
     mPluginManagerTab(mPluginManager, networkManager, this)
 {
-    resize(900, 600);
+    resize(1200, 700);
     setCentralWidget(&mTabs);
     createMenus();
 
