@@ -49,6 +49,7 @@ inline constexpr Icons16 STATUS_UP_TO_DATE = Icons16::Shape_CheckTick;
 inline constexpr Icons16 STATUS_UPDATE = Icons16::Action_Download;
 inline constexpr Icons16 STATUS_RESTART = Icons16::Action_Refresh;
 inline constexpr Icons16 STATUS_PROBLEM = Icons16::Misc_Warning;
+inline constexpr Icons16 STATUS_NOT_RUNNING = Icons16::Action_Close;
 
 }
 

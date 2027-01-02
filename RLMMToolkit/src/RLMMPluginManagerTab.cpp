@@ -26,8 +26,7 @@ QString pluginDirectory() {
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/plugins";
 }
 
-QBrush flashBrush(double opacity) {
-    QColor color = LOGO_GREEN;
+QBrush flashBrush(QColor color, double opacity) {
     color.setAlphaF(opacity);
     return color.alpha() > 0 ? QBrush(color) : QBrush();
 }
@@ -74,15 +73,16 @@ RLMMPluginManagerTab::RLMMPluginManagerTab(PluginManager& pluginManager, QNetwor
         updateRow(indexOf(repo));
         if (mInstaller.isUpdateAvailable(repo)) {
             qCInfo(toolkitLog).noquote() << repo + ": Version" << mInstaller.latestVersion(repo) << "is available";
+            startFlash(mRows[indexOf(repo)], STATE_YELLOW, false);
         }
         });
     connect(&mInstaller, &PluginInstaller::failed, this, [this](const QString& repo, const QString& reason) {
         mRows[indexOf(repo)].busy = false;
-        updateRow(indexOf(repo), reason, Icons::STATUS_PROBLEM);
+        updateRow(indexOf(repo), reason);
         qCWarning(toolkitLog).noquote() << repo + ":" << reason;
         });
     connect(&mInstaller, &PluginInstaller::progress, this, [this](const QString& repo, int percent) {
-        updateRow(indexOf(repo), QString("Downloading... %1%").arg(percent), Icons::STATUS_BUSY);
+        updateRow(indexOf(repo), QString("Downloading... %1%").arg(percent));
         });
 }
 
@@ -119,7 +119,6 @@ void RLMMPluginManagerTab::loadPlugin(Row& row) {
     const QString error = mPluginManager.loadPlugins(path, version, readme);
     row.loadedFrom = error.isEmpty() ? path : QString();
     row.note = error;
-    row.noteIcon = Icons::STATUS_PROBLEM;
     if (!error.isEmpty()) {
         qCWarning(toolkitLog).noquote() << row.repo + ":" << error;
     }
@@ -212,7 +211,7 @@ void RLMMPluginManagerTab::addRow(const QString& repo) {
     updateRow(index);
 }
 
-// Turns green, stays like that for a moment, and fades
+// Gets a color, stays like that for a moment, and fades
 QVariantAnimation* RLMMPluginManagerTab::createFlash(const QString& repo) {
     auto* flash = new QVariantAnimation(this);
     flash->setDuration(FLASH_MS);
@@ -222,14 +221,23 @@ QVariantAnimation* RLMMPluginManagerTab::createFlash(const QString& repo) {
     flash->setEndValue(0.0);
     connect(flash, &QVariantAnimation::valueChanged, this, [this, repo](const QVariant& strength) {
         const int index = indexOf(repo);
+        const Row& row = mRows[index];
         for (int column = 0; column < ColumnCount; ++column) {
-            mTable.item(index, column)->setBackground(flashBrush(FLASH_OPACITY * strength.toDouble()));
+            mTable.item(index, column)->setBackground(flashBrush(row.flashColor, FLASH_OPACITY * strength.toDouble()));
         }
-        if (!mRows[index].loadedFrom.isEmpty()) {
-            mPluginManager.setTabBackground(mRows[index].loadedFrom, flashBrush(FLASH_TAB_OPACITY * strength.toDouble()));
+        if (!row.loadedFrom.isEmpty()) {
+            mPluginManager.setTabBackground(row.loadedFrom,
+                row.isTabFlashing ? flashBrush(row.flashColor, FLASH_TAB_OPACITY * strength.toDouble()) : QBrush());
         }
         });
     return flash;
+}
+
+void RLMMPluginManagerTab::startFlash(Row& row, const QColor& color, bool isTabFlashing) {
+    row.flash->stop();    // Of something before
+    row.flashColor = color;
+    row.isTabFlashing = isTabFlashing;
+    row.flash->start();
 }
 
 // The title of most plugins is only known while they are loaded. Until then, this shows where they come from.
@@ -264,21 +272,38 @@ QString RLMMPluginManagerTab::describe(const Row& row) const {
     return lines.join('\n');
 }
 
-void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 icon) {
+// Green if the plugin is running, yellow if there is also something to do or to know, and red if it is not running
+QIcon RLMMPluginManagerTab::statusIcon(const Row& row, const QString& message) const {
+    if (row.busy) {
+        return themeIcon(Icons::STATUS_BUSY);
+    }
+    if (row.loadedFrom.isEmpty()) {
+        return tintedIcon(themeIcon(Icons::STATUS_NOT_RUNNING), STATE_RED);
+    }
+    if (!message.isEmpty()) {
+        return tintedIcon(themeIcon(Icons::STATUS_PROBLEM), STATE_YELLOW);
+    }
+    if (!row.note.isEmpty()) {
+        return tintedIcon(themeIcon(Icons::STATUS_RESTART), STATE_YELLOW);    // The only note about a running plugin
+    }
+    if (mInstaller.isUpdateAvailable(row.repo)) {
+        return tintedIcon(themeIcon(Icons::STATUS_UPDATE), STATE_YELLOW);
+    }
+    return tintedIcon(themeIcon(Icons::STATUS_UP_TO_DATE), STATE_GREEN);
+}
+
+void RLMMPluginManagerTab::updateRow(int index, const QString& message) {
     const Row& row = mRows[index];
     const Plugin plugin = mInstaller.plugin(row.repo);
     const QString latest = mInstaller.latestVersion(row.repo);
     const bool updateAvailable = mInstaller.isUpdateAvailable(row.repo);
 
     QString status;
-    Icons16 statusIcon = Icons16::None;
     if (!message.isEmpty()) {
         status = message;
-        statusIcon = icon;
     }
     else if (!row.note.isEmpty()) {
         status = row.note;
-        statusIcon = row.noteIcon;
     }
     else if (!plugin.isInstalled()) {
         status = "Not installed";
@@ -288,7 +313,6 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 
     }
     else {
         status = updateAvailable ? "Update available" : "Up to date";
-        statusIcon = updateAvailable ? Icons::STATUS_UPDATE : Icons::STATUS_UP_TO_DATE;
     }
 
     auto* link = static_cast<QLabel*>(mTable.cellWidget(index, PluginColumn));
@@ -298,7 +322,7 @@ void RLMMPluginManagerTab::updateRow(int index, const QString& message, Icons16 
     mTable.item(index, LatestColumn)->setText(latest.isEmpty() ? "-" : latest);
     mTable.item(index, StatusColumn)->setText(status);
     mTable.item(index, StatusColumn)->setToolTip(status);
-    mTable.item(index, StatusColumn)->setIcon(statusIcon == Icons16::None ? QIcon() : themeIcon(statusIcon));
+    mTable.item(index, StatusColumn)->setIcon(statusIcon(row, message));
 
     if (PluginInstaller::isLocal(row.repo)) {
         // Always enabled, so that there is no need to check for updates after every build
@@ -331,7 +355,7 @@ void RLMMPluginManagerTab::check(int index) {
         return;
     }
     mRows[index].busy = true;
-    updateRow(index, "Checking...", Icons::STATUS_BUSY);
+    updateRow(index, "Checking...");
     mInstaller.check(mRows[index].repo);
 }
 
@@ -373,7 +397,7 @@ void RLMMPluginManagerTab::onAddClicked() {
 void RLMMPluginManagerTab::onInstallClicked(const QString& repo) {
     const int index = indexOf(repo);
     mRows[index].busy = true;
-    updateRow(index, PluginInstaller::isLocal(repo) ? "Copying..." : "Downloading...", Icons::STATUS_BUSY);
+    updateRow(index, PluginInstaller::isLocal(repo) ? "Copying..." : "Downloading...");
     mInstaller.install(repo);
 }
 
@@ -392,13 +416,11 @@ void RLMMPluginManagerTab::onInstalled(const QString& repo) {
     }
     else {
         row.note = "Restart the toolkit to use this version";
-        row.noteIcon = Icons::STATUS_RESTART;
     }
     updateRow(index);
 
     if (!row.loadedFrom.isEmpty()) {
-        row.flash->stop();    // Of the version before
-        row.flash->start();
+        startFlash(row, LOGO_GREEN, true);
     }
 }
 
@@ -415,7 +437,7 @@ void RLMMPluginManagerTab::onUninstallClicked(const QString& repo) {
     }
 
     if (!mInstaller.uninstall(repo)) {
-        updateRow(index, "Could not be uninstalled, the list of plugins could not be saved", Icons::STATUS_PROBLEM);
+        updateRow(index, "Could not be uninstalled, the list of plugins could not be saved");
         qCWarning(toolkitLog).noquote() << repo + ": Could not be uninstalled, the list of plugins could not be saved";
         return;
     }

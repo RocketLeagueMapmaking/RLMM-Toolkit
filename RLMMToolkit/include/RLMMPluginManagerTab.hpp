@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+#include <QIcon>
 #include <QLineEdit>
 #include <QList>
 #include <QPushButton>
@@ -32,18 +34,21 @@ private:
         QString repo;
         QPushButton* install = nullptr;
         QPushButton* uninstall = nullptr;
-        QVariantAnimation* flash = nullptr;    // Of its background and its tab, once a new version is there
+        QVariantAnimation* flash = nullptr;    // Of its background
+        QColor flashColor;
+        bool isTabFlashing = false;            // Together with the row
         bool busy = false;
         QString loadedFrom;     // Not the installed version after an update, empty if not loaded
-        QString note;           // Shown instead of the usual status, with its icon
-        Icons16 noteIcon = Icons16::None;
+        QString note;           // Shown instead of the usual status
     };
 
     int indexOf(const QString& repo) const;
     void setUpTable();
     void addRow(const QString& repo);
     QVariantAnimation* createFlash(const QString& repo);
-    void updateRow(int index, const QString& message = {}, Icons16 icon = Icons16::None);
+    void startFlash(Row& row, const QColor& color, bool isTabFlashing);
+    void updateRow(int index, const QString& message = {});
+    QIcon statusIcon(const Row& row, const QString& message) const;
     void loadPlugin(Row& row);
     void loadDuplicate();
     QString createLink(const Row& row) const;
